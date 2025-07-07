@@ -7,7 +7,7 @@ use App\Models\Instructor;
 use App\Models\News;
 use App\Models\NewsImage;
 use App\Models\Schedule;
-use App\Models\User;
+use App\Models\Club;
 // use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -68,6 +68,19 @@ class DatabaseSeeder extends Seeder
             'date' => now()->addDay()->toDateString(),
             'start_time' => '09:00:00',
             'duration' => 45,
+        ]);
+        Club::create([
+            'name' => 'Fitness Club Astana',
+            'city' => 'Астана',
+            'address' => 'ул. Кунаева, 12',
+            'icon' => 'clubs/astana.png',
+        ]);
+
+        Club::create([
+            'name' => 'Sport Life Almaty',
+            'city' => 'Алматы',
+            'address' => 'пр. Абая, 45',
+            'icon' => 'clubs/almaty.png',
         ]);
     }
 }
