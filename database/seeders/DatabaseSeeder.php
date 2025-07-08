@@ -75,7 +75,6 @@ class DatabaseSeeder extends Seeder
             'address' => 'ул. Кунаева, 12',
             'icon' => 'clubs/astana.png',
         ]);
-
         Club::create([
             'name' => 'Sport Life Almaty',
             'city' => 'Алматы',

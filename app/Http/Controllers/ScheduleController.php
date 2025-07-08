@@ -10,9 +10,28 @@ class ScheduleController extends Controller
 {
     public function index(Request $request)
     {
-        $dates = Schedule::select('date')
-            ->distinct()->orderBy('date')->pluck('date')->values();
+        $queryParam = $request->query('query');
+        $dateParam = $request->query('date');
         $page = max((int) $request->query('page', 1), 1);
+        $baseQuery = Schedule::query();
+        if ($queryParam) {
+            $baseQuery->where('title', 'like', "%$queryParam%");
+        }
+        if ($dateParam) {
+            $schedules = $baseQuery->with(['instructor', 'hall'])
+                ->whereDate('date', $dateParam)
+                ->orderBy('start_time')->get();
+            return response()->json([
+                'data' => ScheduleResource::collection($schedules),
+                'meta' => [
+                    'filter_date' => $dateParam,
+                    'filtered' => true,
+                ]
+            ]);
+        }
+        $dates = (clone $baseQuery)
+            ->select('date')->distinct()
+            ->orderBy('date')->pluck('date')->values();
         $totalPages = $dates->count();
         if ($page > $totalPages) {
             return response()->json([
@@ -25,7 +44,8 @@ class ScheduleController extends Controller
             ]);
         }
         $currentDate = $dates[$page - 1];
-        $schedules = Schedule::with(['instructor', 'hall'])
+        $schedules = $baseQuery
+            ->with(['instructor', 'hall'])
             ->whereDate('date', $currentDate)
             ->orderBy('start_time')->get();
         return response()->json([
