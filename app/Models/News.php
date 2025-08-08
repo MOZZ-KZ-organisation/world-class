@@ -38,4 +38,9 @@ class News extends Model
             ? array_map('trim', explode(',', $value))
             : $value;
     }
+
+    public function getTagsFormattedAttribute()
+    {
+        return is_array($this->tags) ? implode(', ', $this->tags) : $this->tags;
+    }
 }
