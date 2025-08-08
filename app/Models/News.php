@@ -11,7 +11,6 @@ class News extends Model
     ];
 
     protected $casts = [
-        'tags' => 'array',
         'has_video' => 'boolean',
         'published_at' => 'datetime',
     ];
