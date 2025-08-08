@@ -26,21 +26,4 @@ class News extends Model
             $news->has_video = !empty($news->video);
         });
     }
-
-    public function getTagsForFormAttribute()
-    {
-        return is_array($this->tags) ? implode(',', $this->tags) : $this->tags;
-    }
-
-    public function setTagsForFormAttribute($value)
-    {
-        $this->tags = is_string($value)
-            ? array_map('trim', explode(',', $value))
-            : $value;
-    }
-
-    public function getTagsFormattedAttribute()
-    {
-        return is_array($this->tags) ? implode(', ', $this->tags) : $this->tags;
-    }
 }
