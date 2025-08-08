@@ -16,9 +16,16 @@ class NewsResource extends JsonResource
             'has_video'    => $this->has_video,
             'video'        => $this->video ? url(asset('storage/' . $this->video)) : null,
             'images'       => $this->images->map(fn($img) => url(asset('storage/' . $img->path))),
-            'tags'         => $this->tags ?? [],
+            'tags'         => $this->getDecodedTags(),
             'views'        => $this->views,
             'published_at' => $this->created_at?->toDateTimeString(),
         ];
+    }
+
+    protected function getDecodedTags(): array
+    {
+        $raw = $this->getRawOriginal('tags');
+        $decoded = json_decode($raw, true);
+        return is_array($decoded) ? $decoded : [];
     }
 }
