@@ -27,4 +27,16 @@ class News extends Model
             $news->has_video = !empty($news->video);
         });
     }
+
+    public function getTagsAttribute($value)
+    {
+        return explode(',', $value);
+    }
+
+    public function setTagsAttribute($value)
+    {
+        $this->attributes['tags'] = is_array($value)
+            ? implode(',', $value)
+            : $value;
+    }
 }
