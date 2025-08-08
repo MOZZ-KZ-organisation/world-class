@@ -27,15 +27,15 @@ class News extends Model
         });
     }
 
-    public function getTagsAttribute($value)
+    public function getTagsForFormAttribute()
     {
-        return explode(',', $value);
+        return is_array($this->tags) ? implode(',', $this->tags) : $this->tags;
     }
 
-    public function setTagsAttribute($value)
+    public function setTagsForFormAttribute($value)
     {
-        $this->attributes['tags'] = is_array($value)
-            ? implode(',', $value)
+        $this->tags = is_string($value)
+            ? array_map('trim', explode(',', $value))
             : $value;
     }
 }
