@@ -23,7 +23,9 @@ class News extends Model
     protected static function booted()
     {
         static::saving(function (self $news) {
-            $news->has_video = !empty($news->video);
+            $hasUploadedVideo = request()->hasFile('video');
+            $videoInput = request()->input('video');
+            $news->has_video = $hasUploadedVideo || !empty($videoInput);
         });
     }
 
