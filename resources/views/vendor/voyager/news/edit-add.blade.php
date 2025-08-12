@@ -80,7 +80,8 @@
                                     @elseif ($row->type == 'relationship' && $row->field === 'images')
                                         @include('voyager::formfields.news_images_edit', [
                                             'news' => $dataTypeContent,
-                                            'images' => $dataTypeContent->images ?? collect()
+                                            'images' => $dataTypeContent->images ?? collect(),
+                                            'edit' => $edit
                                         ])
                                     @elseif ($row->type == 'relationship')
                                         @include('voyager::formfields.relationship', ['options' => $row->details])
