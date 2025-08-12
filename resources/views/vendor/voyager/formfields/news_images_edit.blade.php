@@ -9,7 +9,7 @@
         <div class="existing-images" style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">
             @foreach($images as $img)
                 <div style="position:relative; display:inline-block;">
-                    <img src="{{ Voyager::image($img->image) }}" style="width:100px; height:auto; border:1px solid #ddd;">
+                    <img src="{{ Voyager::image($img->path) }}" style="width:100px; height:auto; border:1px solid #ddd;">
                     <button type="button" class="btn btn-danger btn-sm remove-image"
                             data-id="{{ $img->id }}"
                             style="position:absolute; top:0; right:0;">
