@@ -13,7 +13,7 @@
                 </div>
             @endforeach
         </div>
-    @else
+    @elseif($edit)
         <p>Нет фотографий</p>
     @endif
 </div>
