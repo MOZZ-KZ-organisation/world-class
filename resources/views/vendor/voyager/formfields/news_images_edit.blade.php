@@ -1,5 +1,5 @@
 <div class="news-images-wrapper">
-    <input type="file" name="new_images[]" multiple accept="image/*" class="form-control">
+    <input type="file" name="new_images[]" multiple accept="image/*" class="">
     @if($edit && $images->count())
         <div class="existing-images" style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">
             @foreach($images as $img)
