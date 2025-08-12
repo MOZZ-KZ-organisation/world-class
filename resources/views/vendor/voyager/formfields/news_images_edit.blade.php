@@ -1,11 +1,6 @@
 <div class="news-images-wrapper">
-    <label>Фотографии</label>
-
-    {{-- Загрузка новых --}}
     <input type="file" name="new_images[]" multiple accept="image/*" class="form-control">
-
-    {{-- Уже загруженные --}}
-    @if($images->count())
+    @if($edit && $images->count())
         <div class="existing-images" style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">
             @foreach($images as $img)
                 <div style="position:relative; display:inline-block;">
