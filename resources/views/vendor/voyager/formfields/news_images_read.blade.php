@@ -1,6 +1,6 @@
-@if($dataTypeContent->news_images && $dataTypeContent->news_images->count())
-    @foreach($dataTypeContent->news_images as $image)
-        <img src="{{ Voyager::image($image->image) }}" style="width:100px">
+@if($dataTypeContent->images && $dataTypeContent->images->count())
+    @foreach($dataTypeContent->images as $image)
+        <img src="{{ asset('storage/' . $image->path) }}" style="max-width:150px">
     @endforeach
 @else
     Нет изображений
