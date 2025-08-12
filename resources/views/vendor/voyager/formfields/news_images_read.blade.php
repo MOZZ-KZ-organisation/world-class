@@ -1,11 +1,7 @@
-@if($dataTypeContent->{$row->field} && $dataTypeContent->{$row->field}->count())
-    <div style="display: flex; flex-wrap: wrap; gap: 10px;">
-        @foreach($dataTypeContent->{$row->field} as $image)
-            <img src="{{ Voyager::image($image->path) }}"
-                 alt="News image"
-                 style="max-width: 150px; height: auto; border: 1px solid #ddd; padding: 3px; background: #fff;">
-        @endforeach
-    </div>
+@if($dataTypeContent->news_images && $dataTypeContent->news_images->count())
+    @foreach($dataTypeContent->news_images as $image)
+        <img src="{{ Voyager::image($image->image) }}" style="width:100px">
+    @endforeach
 @else
-    <p>Нет изображений</p>
+    Нет изображений
 @endif
