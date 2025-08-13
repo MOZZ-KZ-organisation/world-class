@@ -17,7 +17,11 @@ class VoyagerNewsController extends VoyagerBaseController
             'title', 'body', 'tags'
         ]));
         if ($request->hasFile('video')) {
-            $videoPath = $request->file('video')->store('news_videos', 'public');
+            $videoFile = $request->file('video');
+            if (is_array($videoFile)) {
+                $videoFile = $videoFile[0];
+            }
+            $videoPath = $videoFile->store('news_videos', 'public');
             $news->video = $videoPath;
         }
         $news->save();
