@@ -29,7 +29,13 @@ document.addEventListener('click', function(e) {
                 headers: {
                     'X-CSRF-TOKEN': '{{ csrf_token() }}'
                 }
-            }).then(resp => location.reload());
+            })
+            .then(resp => resp.json())
+            .then(data => {
+                if (data.status === 'ok') {
+                    e.target.closest('div').remove();
+                }
+            });
         }
     }
 });

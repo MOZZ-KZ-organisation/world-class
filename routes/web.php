@@ -14,7 +14,7 @@ Route::group(['prefix' => 'admin'], function () {
 
 Route::delete('/admin/news-images/{id}', function($id) {
     $img = \App\Models\NewsImage::findOrFail($id);
-    Storage::disk('public')->delete($img->image);
+    Storage::disk('public')->delete($img->path);
     $img->delete();
     return response()->json(['status' => 'ok']);
 });
