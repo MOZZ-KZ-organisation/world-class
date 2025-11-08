@@ -60,7 +60,7 @@ class MembershipController extends Controller
         if (!$membership) {
             return response()->json(['message' => 'Membership not found'], 404);
         }
-        if (!is_null($membership->available) || !empty($membership->payment_schedule)) {
+        if (!is_null($membership->available) && !empty($membership->payment_schedule)) {
             return new MembershipDetailsResource($membership);
         }
         $payload = [
