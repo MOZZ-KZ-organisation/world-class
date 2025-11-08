@@ -34,6 +34,7 @@ class MembershipController extends Controller
                 Membership::updateOrCreate(
                     ['membership_uid' => $item['uid']],
                     [
+                        'uid_description'   => $item['uidDescription'],
                         'onec_gym_id'       => $gymId,
                         'name'              => $item['name'] ?? 'Без имени',
                         'short_description' => $item['shortDescription'] ?? null,
