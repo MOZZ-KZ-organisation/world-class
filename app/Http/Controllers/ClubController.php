@@ -46,14 +46,32 @@ class ClubController extends Controller
         if (!$authKey) {
             return response()->json(['message' => 'Auth key is required'], 401);
         }
-        $payload = [
-            "chain" => (int) env('ONEC_CHAIN_CODE', 261),
-            "type" => "gym"
-        ];
-		$response = $this->oneC->sendRequest('gymList', $payload, $authKey);
-        if (!is_array($response)) {
-            return response()->json(['message' => 'Ошибка при получении списка клубов'], 400);
+        $clubs = Club::all();
+        if ($clubs->count() === 0) {
+            $payload = [
+                "chain" => (int) env('ONEC_CHAIN_CODE', 261),
+                "type" => "gym"
+            ];
+            $items = $this->oneC->sendRequest('gymList', $payload, $authKey);
+            if (!is_array($items)) {
+                return response()->json(['message' => 'Ошибка при получении списка клубов'], 400);
+            }
+            foreach ($items as $item) {
+                Club::updateOrCreate(
+                    ['onec_uid' => $item['gymId']],
+                    [
+                        'name'           => $item['name'] ?? '',
+                        'address'        => $item['address'] ?? null,
+                        'phone'          => $item['phone'] ?? null,
+                        'weekdays_time'  => $item['weekdaysTime'] ?? null,
+                        'holidays_time'  => $item['holidaysTime'] ?? null,
+                        'icon'          => $item['photo'] ?? null,
+                        'coords'         => $item['coords'] ?? null,
+                    ]
+                );
+            }
+            $clubs = Club::all();
         }
-        return GymResource::collection($response);
+        return ClubResource::collection($clubs);
     }
 }

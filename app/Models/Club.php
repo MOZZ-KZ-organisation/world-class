@@ -6,7 +6,20 @@ use Illuminate\Database\Eloquent\Model;
 
 class Club extends Model
 {
-    protected $fillable = ['name', 'city', 'address', 'icon'];
+    protected $fillable = [
+        'name',
+        'address',
+        'icon',
+        'onec_uid',
+        'phone',
+        'weekdays_time',
+        'holidays_time',
+        'coords',
+    ];
+
+    protected $casts = [
+        'coords' => 'array',
+    ];
 
     public function users()
     {
