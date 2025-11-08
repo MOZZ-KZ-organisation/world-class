@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ClubController;
 use App\Http\Controllers\InstructorController;
+use App\Http\Controllers\MembershipController;
 use App\Http\Controllers\NewsController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ScheduleController;
@@ -18,6 +19,8 @@ Route::post('/confirm-phone', [AuthController::class, 'confirmPhone']);
 
 //Route::get('/clubs', [ClubController::class, 'index']);
 Route::get('/gyms', [ClubController::class, 'gymList']);
+Route::get('/memberships', [MembershipController::class, 'index']);
+
 Route::middleware('auth:sanctum')->group(function () {
 	Route::get('/user/summary', [AuthController::class, 'userSummary']);
     Route::post('/join-club', [ClubController::class, 'join']);

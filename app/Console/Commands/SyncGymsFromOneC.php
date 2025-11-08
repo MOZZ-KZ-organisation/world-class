@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Club;
+use App\Models\Membership;
 use App\Services\OneCService;
 use Illuminate\Console\Command;
 
@@ -14,7 +15,7 @@ class SyncGymsFromOneC extends Command
     public function handle(OneCService $oneC)
     {
         $authKey = env('DEFAULT_AUTH_KEY');
-        if(!$authKey){
+        if (!$authKey) {
             $this->error('DEFAULT_AUTH_KEY not set in .env');
             return Command::FAILURE;
         }
@@ -22,26 +23,58 @@ class SyncGymsFromOneC extends Command
             "chain" => (int) env('ONEC_CHAIN_CODE', 261),
             "type" => "gym"
         ];
-        $items = $oneC->sendRequest('gymList', $payload, $authKey);
-        if (!is_array($items)) {
-            $this->error('1C returned not array');
+        $gyms = $oneC->sendRequest('gymList', $payload, $authKey);
+        if (!is_array($gyms)) {
+            $this->error('1C gyms returned not array');
             return Command::FAILURE;
         }
-        foreach ($items as $item) {
+        foreach ($gyms as $gym) {
             Club::updateOrCreate(
-                ['onec_uid' => $item['gymId']],
+                ['onec_uid' => $gym['gymId']],
                 [
-                    'name'           => $item['name'] ?? '',
-                    'address'        => $item['address'] ?? null,
-                    'phone'          => $item['phone'] ?? null,
-                    'weekdays_time'  => $item['weekdaysTime'] ?? null,
-                    'holidays_time'  => $item['holidaysTime'] ?? null,
-                    'icon'          => $item['photo'] ?? null,
-                    'coords'         => $item['coords'] ?? null,
+                    'name'           => $gym['name'] ?? '',
+                    'address'        => $gym['address'] ?? null,
+                    'phone'          => $gym['phone'] ?? null,
+                    'weekdays_time'  => $gym['weekdaysTime'] ?? null,
+                    'holidays_time'  => $gym['holidaysTime'] ?? null,
+                    'icon'           => $gym['photo'] ?? null,
+                    'coords'         => $gym['coords'] ?? null,
                 ]
             );
         }
         $this->info('Gyms synced successfully');
+        foreach ($gyms as $gym) {
+            $payloadMemberships = [
+                'gymId' => $gym['gymId'],
+                'customerType' => 'self'
+            ];
+            $memberships = $oneC->sendRequest('membershipPriceList', $payloadMemberships, $authKey);
+            if (!is_array($memberships)) {
+                $this->warn("Memberships for gym {$gym['name']} ({$gym['gymId']}) not returned");
+                continue;
+            }
+            foreach ($memberships as $item) {
+                Membership::updateOrCreate(
+                    [
+                        'onec_gym_id' => $gym['gymId'],
+                        'name' => $item['name'] ?? 'Без имени',
+                    ],
+                    [
+                        'short_description' => $item['shortDescription'] ?? null,
+                        'description'       => $item['description'] ?? null,
+                        'payment_type'      => $item['paymentType'] ?? null,
+                        'service_quantity'  => $item['serviceQuantity'] ?? null,
+                        'freezing'          => $item['freezing'] ?? null,
+                        'price'             => $item['price'] ?? 0,
+                        'duration'          => $item['duration'] ?? null,
+                        'amount'            => $item['amount'] ?? 0,
+                        'tag_list'          => $item['tagList'] ?? [],
+                    ]
+                );
+            }
+            $this->info("Memberships for gym {$gym['name']} synced");
+        }
+        $this->info('All memberships synced successfully');
         return Command::SUCCESS;
     }
 }
