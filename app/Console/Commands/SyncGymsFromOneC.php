@@ -59,6 +59,7 @@ class SyncGymsFromOneC extends Command
                         'membership_uid' =>  $item['uid']
                     ],
                     [
+                        'uid_description'   => $item['uidDescription'],
                         'onec_gym_id'       => $gym['gymId'],
                         'name'              => $item['name'] ?? 'Без имени',
                         'short_description' => $item['shortDescription'] ?? null,

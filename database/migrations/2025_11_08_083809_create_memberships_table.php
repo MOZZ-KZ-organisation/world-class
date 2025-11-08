@@ -11,6 +11,7 @@ return new class extends Migration
         Schema::create('memberships', function (Blueprint $table) {
             $table->id();
             $table->uuid('membership_uid')->unique();
+            $table->string('uid_description')->nullable();
             $table->uuid('onec_gym_id');
             $table->string('name');
             $table->string('short_description')->nullable();
@@ -22,6 +23,8 @@ return new class extends Migration
             $table->integer('duration')->nullable();
             $table->integer('amount')->nullable(); 
             $table->json('tag_list')->nullable(); 
+            $table->boolean('available')->default(true);
+            $table->json('payment_schedule')->nullable();
             $table->timestamps();
         });
     }

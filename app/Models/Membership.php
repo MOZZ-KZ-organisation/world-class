@@ -8,6 +8,7 @@ class Membership extends Model
 {
     protected $fillable = [
         'membership_uid',
+        'uid_description',
         'onec_gym_id',
         'name',
         'short_description',
@@ -19,6 +20,8 @@ class Membership extends Model
         'duration',
         'amount',
         'tag_list',
+        'available',
+        'payment_schedule',
     ];
 
     protected $casts = [

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\MembershipDetailsResource;
 use App\Http\Resources\MembershipResource;
 use App\Models\Membership;
 use App\Services\OneCService;
@@ -50,5 +51,28 @@ class MembershipController extends Controller
             $memberships = Membership::where('onec_gym_id', $gymId)->get();
         }
         return MembershipResource::collection($memberships);
+    }
+
+    public function detail(Request $request)
+    {
+        $membership = Membership::where('membership_uid', $request->membership_uid)
+            ->first();
+        if (!$membership) {
+            return response()->json(['message' => 'Membership not found'], 404);
+        }
+        if (!is_null($membership->available) || !empty($membership->payment_schedule)) {
+            return new MembershipDetailsResource($membership);
+        }
+        $payload = [
+            'gymId'          => $membership->onec_gym_id,
+            'uid'            => $request->membership_uid,
+            'uidDescription' => $membership->uid_description,
+        ];
+        $data = $this->oneC->sendRequest('membershipPriceInfo', $payload);
+        $membership->update([
+            'available'                 => $data['available'] ?? true,
+            'payment_schedule'          => $data['paymentSchedule'] ?? [],
+        ]);
+        return new MembershipDetailsResource($membership);
     }
 }

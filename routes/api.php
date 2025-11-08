@@ -20,6 +20,7 @@ Route::post('/confirm-phone', [AuthController::class, 'confirmPhone']);
 //Route::get('/clubs', [ClubController::class, 'index']);
 Route::get('/gyms', [ClubController::class, 'gymList']);
 Route::get('/memberships', [MembershipController::class, 'index']);
+Route::post('/memberships/detail', [MembershipController::class, 'detail']);
 
 Route::middleware('auth:sanctum')->group(function () {
 	Route::get('/user/summary', [AuthController::class, 'userSummary']);
