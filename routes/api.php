@@ -12,8 +12,14 @@ Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/verify-code', [AuthController::class, 'verifyCode']);
 
-Route::get('/clubs', [ClubController::class, 'index']);
+Route::post('/register-device', [AuthController::class, 'registerDevice']);
+Route::post('/sign-in', [AuthController::class, 'signIn']);
+Route::post('/confirm-phone', [AuthController::class, 'confirmPhone']);
+
+//Route::get('/clubs', [ClubController::class, 'index']);
+Route::get('/gyms', [ClubController::class, 'gymList']);
 Route::middleware('auth:sanctum')->group(function () {
+	Route::get('/user/summary', [AuthController::class, 'userSummary']);
     Route::post('/join-club', [ClubController::class, 'join']);
 });
 

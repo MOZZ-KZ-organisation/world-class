@@ -12,8 +12,13 @@ class User extends \TCG\Voyager\Models\User
     use HasFactory, Notifiable, HasApiTokens;
 
     protected $fillable = [
+        'uid',          
         'name',
         'email',
+        'phone',        
+        'status',       
+		'birthday',
+        'photo',
         'password',
     ];
 
@@ -26,6 +31,7 @@ class User extends \TCG\Voyager\Models\User
     {
         return [
             'email_verified_at' => 'datetime',
+			'birthday' => 'date',
             'password' => 'hashed',
         ];
     }

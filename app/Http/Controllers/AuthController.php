@@ -9,6 +9,13 @@ use App\Models\EmailCode;
 use App\Models\User;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use App\Http\Requests\RegisterDeviceRequest;
+use App\Http\Requests\SignInRequest;
+use App\Http\Requests\ConfirmPhoneRequest;
+use App\Http\Resources\UserProfileResource;
+use App\Services\OneCService;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
 
 class AuthController extends Controller
 {
@@ -89,4 +96,68 @@ class AuthController extends Controller
         $record->delete();
         return response()->json(['token' => $token]);
     }
+	
+	protected $oneC;
+
+    public function __construct(OneCService $oneC)
+    {
+        $this->oneC = $oneC;
+    }
+
+    public function registerDevice(RegisterDeviceRequest $request)
+    {
+        $response = $this->oneC->registerDevice($request->validated());
+        return response()->json($response);
+    }
+
+    public function signIn(SignInRequest $request)
+    {
+        $response = $this->oneC->signIn($request->validated(), $request->header('auth-key'));
+        return response()->json($response);
+    }
+
+    public function confirmPhone(ConfirmPhoneRequest $request)
+    {
+        $response = $this->oneC->confirmPhone($request->validated(), $request->header('auth-key'));
+        if (!isset($response['userProfile'])) {
+            return response()->json(['message' => 'Ошибка при получении данных пользователя'], 403);
+        }
+        $profile = (object) $response['userProfile'];
+        $user = User::firstOrCreate(
+            ['uid' => $profile->uid],
+            [
+                'name' => trim(($profile->firstName ?? '') . ' ' . ($profile->lastName ?? '')),
+                'email' => $profile->email ?? null,
+                'phone' => $profile->phone ?? null,
+                'status' => $profile->status ?? 'active',
+				'birthday' => isset($profile->birthday)
+					? Carbon::parse($profile->birthday)->format('Y-m-d')
+					: null,
+				'photo' => $profile->photo ?? null,
+                'password' => bcrypt(Str::random(12)), 
+            ]
+        );
+        $token = $user->createToken('auth-token')->plainTextToken;
+        return response()->json([
+            'user' => new UserProfileResource($user),
+            'token' => $token,
+        ]);
+    }
+	
+	public function userSummary(Request $request)
+	{
+		$authKey = $request->header('auth-key');
+		if (!$authKey) {
+			return response()->json(['message' => 'Отсутствуют обязательные заголовки'], 400);
+		}
+		$user = $request->user();
+		$response = $this->oneC->getUserSummary($authKey);
+		if (!$response || isset($response['error'])) {
+			return response()->json(['message' => 'Ошибка получения данных из 1С'], 502);
+		}
+		return response()->json([
+			'user' => new UserProfileResource($user),
+			'summary' => $response
+		]);
+	}
 }
