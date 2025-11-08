@@ -31,11 +31,10 @@ class MembershipController extends Controller
             }
             foreach ($items as $item) {
                 Membership::updateOrCreate(
+                    ['membership_uid' => $item['uid']],
                     [
-                        'onec_gym_id' => $gymId,
-                        'name' => $item['name'] ?? 'Без имени',
-                    ],
-                    [
+                        'onec_gym_id'       => $gymId,
+                        'name'              => $item['name'] ?? 'Без имени',
                         'short_description' => $item['shortDescription'] ?? null,
                         'description'       => $item['description'] ?? null,
                         'payment_type'      => $item['paymentType'] ?? null,

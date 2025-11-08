@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Membership extends Model
 {
     protected $fillable = [
+        'membership_uid',
         'onec_gym_id',
         'name',
         'short_description',

@@ -10,6 +10,7 @@ return new class extends Migration
     {
         Schema::create('memberships', function (Blueprint $table) {
             $table->id();
+            $table->uuid('membership_uid')->unique();
             $table->uuid('onec_gym_id');
             $table->string('name');
             $table->string('short_description')->nullable();

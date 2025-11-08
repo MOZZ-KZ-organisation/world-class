@@ -11,7 +11,8 @@ class MembershipResource extends JsonResource
     {
         return [
             'id'                => $this->id,
-            'gymId'             => $this->onec_gym_id,
+            'membership_uid'    => $this->membership_uid,
+            'gym_uid'            => $this->onec_gym_id,
             'name'              => $this->name,
             'shortDescription'  => $this->short_description,
             'description'       => $this->description,

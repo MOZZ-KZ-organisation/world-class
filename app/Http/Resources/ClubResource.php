@@ -12,13 +12,13 @@ class ClubResource extends JsonResource
     {
         return [
             'id'             => $this->id,
-            'onec_uid'       => $this->onec_uid,
+            'gym_uid'        => $this->onec_uid,
             'name'           => $this->name,
             'address'        => $this->address,
             'phone'          => $this->phone,
             'weekdays_time'  => $this->weekdays_time,
             'holidays_time'  => $this->holidays_time,
-            'icon'          => $this->icon,
+            'icon'           => $this->icon,
             'coords'         => $this->coords, 
         ];
     }

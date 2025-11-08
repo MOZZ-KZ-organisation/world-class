@@ -56,10 +56,11 @@ class SyncGymsFromOneC extends Command
             foreach ($memberships as $item) {
                 Membership::updateOrCreate(
                     [
-                        'onec_gym_id' => $gym['gymId'],
-                        'name' => $item['name'] ?? 'Без имени',
+                        'membership_uid' =>  $item['uid']
                     ],
                     [
+                        'onec_gym_id'       => $gym['gymId'],
+                        'name'              => $item['name'] ?? 'Без имени',
                         'short_description' => $item['shortDescription'] ?? null,
                         'description'       => $item['description'] ?? null,
                         'payment_type'      => $item['paymentType'] ?? null,
