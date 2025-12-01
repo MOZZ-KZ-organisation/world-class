@@ -12,7 +12,7 @@ return new class extends Migration
             $table->dropColumn(['position', 'description']);
             $table->string('onec_uid')->unique()->after('id');
             $table->string('gym_uid')->nullable()->after('onec_uid');
-            $table->string('gender')->nullable()->after('last_name');
+            $table->string('gender')->nullable()->after('name');
             $table->json('presentation')->nullable();
         });
     }
