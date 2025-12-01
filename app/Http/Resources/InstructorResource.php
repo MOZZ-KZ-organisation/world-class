@@ -10,11 +10,13 @@ class InstructorResource extends JsonResource
     public function toArray($request)
     {
         return [
-            'id'          => $this->id,
-            'name'        => $this->name,
-            'photo'       => $this->photo ? url(asset('storage/' . $this->photo)) : null,
-            'position'    => $this->position,
-            'description' => $this->description,
+            'id'           => $this->id,
+            'onec_uid'     => $this->onec_uid,
+            'gym_uid'      => $this->gym_uid,
+            'name'         => $this->name,
+            'gender'       => $this->gender,
+            'photo'        => $this->photo,
+            'presentation' => $this->presentation ?? [],
         ];
     }
 }
