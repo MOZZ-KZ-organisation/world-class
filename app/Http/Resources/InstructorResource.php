@@ -12,7 +12,6 @@ class InstructorResource extends JsonResource
         return [
             'id'           => $this->id,
             'onec_uid'     => $this->onec_uid,
-            'gym_uid'      => $this->gym_uid,
             'name'         => $this->name,
             'gender'       => $this->gender,
             'photo'        => $this->photo,
