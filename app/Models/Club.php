@@ -26,4 +26,13 @@ class Club extends Model
         return $this->belongsToMany(User::class, 'club_user', 'club_id', 'user_id')
                     ->withTimestamps();
     }
+
+    public function lockerPriceDocuments()
+    {
+        return $this->hasMany(
+            LockerPriceDocument::class,
+            'onec_club_uid', 
+            'onec_uid'      
+        );
+    }
 }

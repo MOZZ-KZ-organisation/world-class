@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ClubController;
 use App\Http\Controllers\InstructorController;
+use App\Http\Controllers\LockerPriceDocumentController;
 use App\Http\Controllers\MembershipController;
 use App\Http\Controllers\NewsController;
 use App\Http\Controllers\NotificationController;
@@ -25,6 +26,7 @@ Route::get('/memberships/detail', [MembershipController::class, 'detail']);
 Route::middleware('auth:sanctum')->group(function () {
 	Route::get('/user/summary', [AuthController::class, 'userSummary']);
     Route::post('/join-club', [ClubController::class, 'join']);
+    Route::get('/me/locker-price-document', [LockerPriceDocumentController::class, 'myClubDocument']);
 });
 
 Route::get('/news', [NewsController::class, 'index']);
