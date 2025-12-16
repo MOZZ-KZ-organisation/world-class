@@ -43,6 +43,6 @@ class User extends \TCG\Voyager\Models\User
             'club_user',
             'user_id',
             'club_id'
-        )->withTimestamps()->limit(1);
+        )->withTimestamps();
     }
 }
