@@ -25,7 +25,7 @@ class ClubController extends Controller
         DB::table('club_user')->updateOrInsert(
             ['user_id' => $userId],
             [
-                'club_id' => $request->club_id,
+                'onec_club_uid' => $request->onec_club_uid,
                 'full_name' => $request->full_name,
                 'phone'     => $request->phone,
             ]

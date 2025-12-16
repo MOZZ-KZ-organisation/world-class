@@ -36,13 +36,23 @@ class User extends \TCG\Voyager\Models\User
         ];
     }
 
-    public function club()
+    public function clubs()
     {
         return $this->belongsToMany(
             Club::class,
             'club_user',
             'user_id',
-            'club_id'
-        )->withTimestamps();
+            'onec_club_uid',
+            'id',
+            'onec_uid'
+        )->withPivot([
+            'full_name',
+            'phone',
+        ])->withTimestamps();
+    }
+
+    public function club()
+    {
+        return $this->clubs()->first();
     }
 }

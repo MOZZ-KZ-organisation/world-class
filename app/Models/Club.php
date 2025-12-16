@@ -23,8 +23,17 @@ class Club extends Model
 
     public function users()
     {
-        return $this->belongsToMany(User::class, 'club_user', 'club_id', 'user_id')
-                    ->withTimestamps();
+        return $this->belongsToMany(
+            User::class,
+            'club_user',
+            'onec_club_uid', 
+            'user_id',       
+            'onec_uid',      
+            'id'             
+        )->withPivot([
+            'full_name',
+            'phone',
+        ])->withTimestamps();
     }
 
     public function lockerPriceDocuments()

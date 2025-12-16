@@ -10,18 +10,22 @@ class ClubUser extends Model
 
     protected $fillable = [
         'user_id',
-        'club_id',
+        'onec_club_uid',
         'full_name',
         'phone',
     ];
 
-    public function club()
-    {
-        return $this->belongsTo(Club::class);
-    }
-
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function club()
+    {
+        return $this->belongsTo(
+            Club::class,
+            'onec_club_uid',
+            'onec_uid'      
+        );
     }
 }

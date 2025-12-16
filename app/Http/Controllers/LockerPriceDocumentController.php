@@ -11,7 +11,7 @@ class LockerPriceDocumentController extends Controller
     public function myClubDocument(Request $request)
     {
         $user = $request->user();
-        $club = $user->club()->first();
+        $club = $user->club();
         if (!$club) {
             return response()->json([
                 'message' => 'Клуб не найден'
