@@ -38,8 +38,11 @@ class User extends \TCG\Voyager\Models\User
 
     public function club()
     {
-        return $this->hasOneThrough(
-            Club::class, 'club_user', 'user_id', 'id', 'id', 'club_id'   
-        );
+        return $this->belongsToMany(
+            Club::class,
+            'club_user',
+            'user_id',
+            'club_id'
+        )->withTimestamps()->limit(1);
     }
 }
