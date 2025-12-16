@@ -23,8 +23,13 @@ class LockerPriceDocumentController extends Controller
                 'message' => 'Документ с ценами не найден'
             ], 404);
         }
-        return response()->json([
-            'file_url' => url(Storage::url($document->file_path)),
-        ]);
+         $files = json_decode($document->file_path, true);
+        if (!$files || !isset($files[0]['download_link'])) {
+            return response()->json([
+                'message' => 'Неверный формат файла'
+            ], 500);
+        }
+        $fileUrl = url(Storage::url($files[0]['download_link']));
+        return response()->json(['file_url' => $fileUrl]);
     }
 }
