@@ -13,7 +13,7 @@ class UserProfileResource extends JsonResource
         return [
             'uid' => $this->uid,
             'phone' => $this->phone,
-            'name' => $this->name,
+            'name' => trim($this['firstName'].' '.$this['lastName']),
             'email' => $this->email,
             'status' => $this->status,
             'birthday' => Carbon::parse($this->birthday)->format('Y-m-d'),

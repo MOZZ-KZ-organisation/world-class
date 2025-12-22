@@ -70,6 +70,13 @@ class OneCService
 		return $response->json();
 	}
 	
+    public function getAccountProfile(string $authKey): array
+    {
+        return $this->sendRequest(
+            'accountProfile', [], $authKey
+        );
+    }
+
 	public function getUserSummary(string $authKey): array
 	{
 		$headers = array_merge(
@@ -79,4 +86,11 @@ class OneCService
 			->post($this->baseUrl, []);
 		return $response->json();
 	}
+
+    public function changeProfile(array $data, string $authKey): array
+    {
+        return $this->sendRequest(
+            'changeProfile', $data, $authKey
+        );
+    }
 }

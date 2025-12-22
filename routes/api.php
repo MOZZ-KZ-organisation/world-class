@@ -9,6 +9,7 @@ use App\Http\Controllers\MembershipController;
 use App\Http\Controllers\NewsController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ScheduleController;
+use App\Http\Controllers\UserProfileController;
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -25,6 +26,8 @@ Route::get('/memberships/detail', [MembershipController::class, 'detail']);
 
 Route::middleware('auth:sanctum')->group(function () {
 	Route::get('/user/summary', [AuthController::class, 'userSummary']);
+    Route::post('/user/request-email-change', [UserProfileController::class, 'requestEmailChange']);
+    Route::post('/user/confirm-email-change', [UserProfileController::class, 'confirmEmailChange']);
     Route::post('/join-club', [ClubController::class, 'join']);
     Route::get('/me/locker-price-document', [LockerPriceDocumentController::class, 'myClubDocument']);
 });

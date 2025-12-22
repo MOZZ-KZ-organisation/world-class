@@ -13,12 +13,7 @@ class User extends \TCG\Voyager\Models\User
 
     protected $fillable = [
         'uid',          
-        'name',
         'email',
-        'phone',        
-        'status',       
-		'birthday',
-        'photo',
         'password',
     ];
 

@@ -151,13 +151,21 @@ class AuthController extends Controller
 			return response()->json(['message' => 'Отсутствуют обязательные заголовки'], 400);
 		}
 		$user = $request->user();
-		$response = $this->oneC->getUserSummary($authKey);
-		if (!$response || isset($response['error'])) {
-			return response()->json(['message' => 'Ошибка получения данных из 1С'], 502);
-		}
+		$profile = $this->oneC->getAccountProfile($authKey);
+        if (!$profile || isset($profile['error'])) {
+            return response()->json([
+                'message' => 'Ошибка получения профиля пользователя'
+            ], 502);
+        }
+        $summary = $this->oneC->getUserSummary($authKey);
+        if (!$summary || isset($summary['error'])) {
+            return response()->json([
+                'message' => 'Ошибка получения сводной информации'
+            ], 502);
+        }
 		return response()->json([
-			'user' => new UserProfileResource($user),
-			'summary' => $response
+			'user' => new UserProfileResource($profile),
+			'summary' => $summary
 		]);
 	}
 }
