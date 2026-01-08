@@ -11,9 +11,9 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\UserProfileController;
 
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
-Route::post('/verify-code', [AuthController::class, 'verifyCode']);
+// Route::post('/register', [AuthController::class, 'register']);
+// Route::post('/login', [AuthController::class, 'login']);
+// Route::post('/verify-code', [AuthController::class, 'verifyCode']);
 
 Route::post('/register-device', [AuthController::class, 'registerDevice']);
 Route::post('/sign-in', [AuthController::class, 'signIn']);
