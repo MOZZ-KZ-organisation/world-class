@@ -20,7 +20,7 @@ Route::delete('/admin/news-images/{id}', function($id) {
     return response()->json(['status' => 'ok']);
 });
 
-Route::post('/hash-password', function () {    return response()->json([
+Route::get('/hash-password', function () {    return response()->json([
         'hash' => Hash::make('password'),
     ]);
 });
