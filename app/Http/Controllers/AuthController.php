@@ -13,6 +13,7 @@ use App\Http\Requests\RegisterDeviceRequest;
 use App\Http\Requests\SignInRequest;
 use App\Http\Requests\ConfirmPhoneRequest;
 use App\Http\Resources\UserProfileResource;
+use App\Http\Resources\UserResource;
 use App\Services\OneCService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -44,6 +45,7 @@ class AuthController extends Controller
             [
                 'name' => trim(($profile->firstName ?? '') . ' ' . ($profile->lastName ?? '')),
                 'email' => $profile->email ?: null,
+                'avatar' => $profile->photo ?: null,
                 'password' => bcrypt(Str::random(12)),
             ]
         );
@@ -53,20 +55,21 @@ class AuthController extends Controller
         ]);
     }
 	
+    public function profile(Request $request)
+    {
+        return new UserResource($request->user());
+    }
+
 	public function userSummary(Request $request)
 	{
-		$authKey = $request->header('auth-key');
-		if (!$authKey) {
-			return response()->json(['message' => 'Отсутствуют обязательные заголовки'], 400);
-		}
 		$user = $request->user();
-		$profile = $this->oneC->getAccountProfile($authKey);
+		$profile = $this->oneC->getAccountProfile();
         if (!$profile || isset($profile['error'])) {
             return response()->json([
                 'message' => 'Ошибка получения профиля пользователя'
             ], 502);
         }
-        $summary = $this->oneC->getUserSummary($authKey);
+        $summary = $this->oneC->getUserSummary();
         if (!$summary || isset($summary['error'])) {
             return response()->json([
                 'message' => 'Ошибка получения сводной информации'

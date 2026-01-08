@@ -11,21 +11,15 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\UserProfileController;
 
-// Route::post('/register', [AuthController::class, 'register']);
-// Route::post('/login', [AuthController::class, 'login']);
-// Route::post('/verify-code', [AuthController::class, 'verifyCode']);
-
-Route::post('/register-device', [AuthController::class, 'registerDevice']);
 Route::post('/sign-in', [AuthController::class, 'signIn']);
 Route::post('/confirm-phone', [AuthController::class, 'confirmPhone']);
 
-//Route::get('/clubs', [ClubController::class, 'index']);
 Route::get('/gyms', [ClubController::class, 'gymList']);
 Route::get('/memberships', [MembershipController::class, 'index']);
 Route::get('/memberships/detail', [MembershipController::class, 'detail']);
 
 Route::middleware('auth:sanctum')->group(function () {
-	Route::get('/user/summary', [AuthController::class, 'userSummary']);
+	Route::get('/user/profile', [AuthController::class, 'profile']);
     Route::post('/user/request-email-change', [UserProfileController::class, 'requestEmailChange']);
     Route::post('/user/confirm-email-change', [UserProfileController::class, 'confirmEmailChange']);
     Route::post('/join-club', [ClubController::class, 'join']);

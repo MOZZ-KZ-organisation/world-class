@@ -37,25 +37,25 @@ class OneCService
         return $response->json();
     }
 	
-	public function sendRequest(string $requestName, array $payload, ?string $authKey = null): array
+	public function sendRequest(string $requestName, array $payload): array
 	{
-		$response = Http::withHeaders($this->headers($requestName, $authKey))
+		$response = Http::withHeaders($this->headers($requestName))
 			->post($this->baseUrl, $payload);
 
 		return $response->json();
 	}
 	
-    public function getAccountProfile(string $authKey): array
+    public function getAccountProfile(): array
     {
         return $this->sendRequest(
-            'accountProfile', [], $authKey
+            'accountProfile', [],
         );
     }
 
-	public function getUserSummary(string $authKey): array
+	public function getUserSummary(): array
 	{
 		$headers = array_merge(
-			$this->headers('userSummary', $authKey)
+			$this->headers('userSummary')
 		);
 		$response = Http::withHeaders($headers)
 			->post($this->baseUrl, []);
