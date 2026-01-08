@@ -2,7 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\ClubController;
+use App\Http\Controllers\GymController;
 use App\Http\Controllers\InstructorController;
 use App\Http\Controllers\LockerPriceDocumentController;
 use App\Http\Controllers\MembershipController;
@@ -14,7 +14,7 @@ use App\Http\Controllers\UserProfileController;
 Route::post('/sign-in', [AuthController::class, 'signIn']);
 Route::post('/confirm-phone', [AuthController::class, 'confirmPhone']);
 
-Route::get('/gyms', [ClubController::class, 'gymList']);
+Route::get('/gyms', [GymController::class, 'gymList']);
 Route::get('/memberships', [MembershipController::class, 'index']);
 Route::get('/memberships/detail', [MembershipController::class, 'detail']);
 
@@ -22,7 +22,6 @@ Route::middleware('auth:sanctum')->group(function () {
 	Route::get('/user/profile', [AuthController::class, 'profile']);
     Route::post('/user/request-email-change', [UserProfileController::class, 'requestEmailChange']);
     Route::post('/user/confirm-email-change', [UserProfileController::class, 'confirmEmailChange']);
-    Route::post('/join-club', [ClubController::class, 'join']);
     Route::get('/me/locker-price-document', [LockerPriceDocumentController::class, 'myClubDocument']);
 });
 
