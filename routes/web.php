@@ -21,6 +21,6 @@ Route::delete('/admin/news-images/{id}', function($id) {
 });
 
 Route::get('/hash-password', function () {    return response()->json([
-        'hash' => Hash::make('password'),
+        'hash' => password_hash('password', PASSWORD_BCRYPT),
     ]);
 });
