@@ -40,14 +40,14 @@ class OneCService
 	public function sendRequest(string $requestName, array $payload): array
 	{
         $headers = $this->headers($requestName);
-        Log::debug('1C REQUEST', [
+        Log::info('1C REQUEST', [
             'request' => $requestName,
             'headers' => $headers,
             'payload' => $payload,
         ]);
 		$response = Http::withHeaders($this->headers($requestName))
 			->post($this->baseUrl, $payload);
-        Log::debug('1C RESPONSE', [
+        Log::info('1C RESPONSE', [
             'status' => $response->status(),
             'body' => $response->json(),
         ]);
