@@ -39,12 +39,12 @@ class AuthController extends Controller
             return response()->json(['message' => 'Ошибка при получении данных пользователя'], 403);
         }
         $profile = (object) $response['userProfile'];
-        $user = User::firstOrCreate(
+        $user = User::updateOrCreate(
             ['uid' => $profile->uid],
             [
                 'name' => trim(($profile->firstName ?? '') . ' ' . ($profile->lastName ?? '')),
-                'email' => $profile->email ?? null,
-                'password' => bcrypt(Str::random(12)), 
+                'email' => $profile->email ?: null,
+                'password' => bcrypt(Str::random(12)),
             ]
         );
         $token = $user->createToken('auth-token')->plainTextToken;

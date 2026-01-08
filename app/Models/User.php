@@ -12,7 +12,8 @@ class User extends \TCG\Voyager\Models\User
     use HasFactory, Notifiable, HasApiTokens;
 
     protected $fillable = [
-        'uid',          
+        'uid',
+        'name',          
         'email',
         'password',
     ];
