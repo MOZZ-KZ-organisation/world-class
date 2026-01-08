@@ -22,42 +22,17 @@ class OneCService
         return $headers;
     }
 
-    public function registerDevice(array $data): array
-    {
-		$payload = array_merge([
-            'chainCode' => env('ONEC_CHAIN_CODE', '261'),
-            'appType' => 'Customer',
-            'appVersion' => 101,
-            'timeStamp' => time(),
-        ], $data);
-        $payload['hash'] = $this->generateHash($payload);
-        $response = Http::withHeaders($this->headers('registerDevice'))
-            ->post($this->baseUrl, $payload);
-        return $response->json();
-    }
-	
-	protected function generateHash(array $data): string
-    {
-        $secret = env('APP_KEY', 'secret');
-        $string = implode('|', [
-            $data['deviceToken'] ?? '',
-            $data['timeStamp'] ?? '',
-            $secret
-        ]);
-        return hash('sha256', $string);
-    }
-
-    public function signIn(array $data, string $authKey): array
+    public function signIn(array $data): array
     {
 		$data['chainCode'] = env('ONEC_CHAIN_CODE', 261);
-        $response = Http::withHeaders($this->headers('signIn', $authKey))
+        $response = Http::withHeaders($this->headers('signIn'))
             ->post($this->baseUrl, $data);
         return $response->json();
     }
 
-    public function confirmPhone(array $data, string $authKey): array
+    public function confirmPhone(array $data): array
     {
-        $response = Http::withHeaders($this->headers('confirmPhone', $authKey))
+        $response = Http::withHeaders($this->headers('confirmPhone'))
             ->post($this->baseUrl, $data);
         return $response->json();
     }

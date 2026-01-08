@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
@@ -19,3 +20,7 @@ Route::delete('/admin/news-images/{id}', function($id) {
     return response()->json(['status' => 'ok']);
 });
 
+Route::post('/hash-password', function () {    return response()->json([
+        'hash' => Hash::make('password'),
+    ]);
+});
