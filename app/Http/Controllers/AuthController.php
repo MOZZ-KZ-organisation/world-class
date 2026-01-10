@@ -88,13 +88,15 @@ class AuthController extends Controller
                 'message' => 'Не удалось получить UID клиента',
             ], 500);
         }
-        User::create([
-            'uid'   => $uid,
-            'name'  => $data['name'],
-            'email' => $data['email'] ?? null,
-            'phone' => $data['phone'],
-            'password' => Hash::make(Str::random(12)),
-        ]);
+        User::updateOrCreate(
+            ['uid' => $uid],
+            [
+                'name'  => $data['name'],
+                'email' => $data['email'] ?? null,
+                'phone' => $data['phone'],
+                'password' => Hash::make(Str::random(12)),
+            ]
+        );
         $signInResponse = $this->oneC->signIn([
             'phone' => $data['phone'],
         ]);
