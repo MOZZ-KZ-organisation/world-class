@@ -14,8 +14,8 @@ class VerifyCodeRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => 'required|email',
-            'code' => 'required|string',
+            'phone' => ['required', 'string'],
+            'password' => ['required', 'digits:6'],
         ];
     }
 }

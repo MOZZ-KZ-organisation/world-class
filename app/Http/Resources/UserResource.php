@@ -11,9 +11,10 @@ class UserResource extends JsonResource
     {
         return [
             'id'        => $this->id,
-            'uid'    => $this->uid,
+            'uid'       => $this->uid,
             'name'      => $this->name,
             'email'     => $this->email,
+            'phone'     => $this->phone,
             'avatar'    => $this->avatar,
         ];
     }

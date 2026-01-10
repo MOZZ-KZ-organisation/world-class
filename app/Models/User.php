@@ -15,7 +15,9 @@ class User extends \TCG\Voyager\Models\User
         'uid',
         'name',          
         'email',
+        'phone',
         'password',
+        'one_c_token',
     ];
 
     protected $hidden = [

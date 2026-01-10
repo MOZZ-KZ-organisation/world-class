@@ -4,7 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-class SignInRequest extends FormRequest
+class SendLoginCodeRequest extends FormRequest
 {
     public function authorize(): bool
     {
@@ -14,7 +14,7 @@ class SignInRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'phone' => 'required|string'
+            'phone' => ['required', 'string', 'exists:users,phone'],
         ];
     }
 }

@@ -12,11 +12,14 @@ use Illuminate\Support\Str;
 use App\Http\Requests\RegisterDeviceRequest;
 use App\Http\Requests\SignInRequest;
 use App\Http\Requests\ConfirmPhoneRequest;
+use App\Http\Requests\SendLoginCodeRequest;
+use App\Http\Requests\SendRegisterCodeRequest;
 use App\Http\Resources\UserProfileResource;
 use App\Http\Resources\UserResource;
 use App\Services\OneCService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
@@ -27,34 +30,77 @@ class AuthController extends Controller
         $this->oneC = $oneC;
     }
 
-    public function signIn(SignInRequest $request)
+    public function sendLoginCode(SendLoginCodeRequest $request)
     {
         $response = $this->oneC->signIn($request->validated());
         return response()->json($response);
     }
 
-    public function confirmPhone(ConfirmPhoneRequest $request)
+    public function verifyCode(VerifyCodeRequest $request)
     {
         $response = $this->oneC->confirmPhone($request->validated());
         if (!isset($response['userProfile'])) {
             return response()->json(['message' => 'Ошибка при получении данных пользователя'], 403);
         }
         $profile = (object) $response['userProfile'];
-        $user = User::updateOrCreate(
-            ['uid' => $profile->uid],
-            [
-                'name' => trim(($profile->firstName ?? '') . ' ' . ($profile->lastName ?? '')),
-                'email' => $profile->email ?: null,
-                'avatar' => $profile->photo ?: null,
-                'password' => bcrypt(Str::random(12)),
-            ]
-        );
+        $oneCToken = $response['token'];
+        $user = User::where('uid', $profile->uid)->first();
+        $user->update([
+            'one_c_token' => $oneCToken
+        ]);
         $token = $user->createToken('auth-token')->plainTextToken;
         return response()->json([
             'token' => $token,
         ]);
     }
-	
+
+    public function sendRegisterCode(SendRegisterCodeRequest $request)
+    {
+        $data = $request->validated();
+        $nameParts = explode(' ', trim($data['name']));
+        $firstName = $nameParts[0];
+        $lastName  = $nameParts[1] ?? $nameParts[0];
+        $oneCResponse = $this->oneC->sendRequest('addNewCustomer', [
+            'firstName'   => $firstName,
+            'lastName'    => $lastName,
+            'secondName'  => '',
+            'phoneNumber' => $data['phone'],
+            'email'       => $data['email'] ?? '',
+            'birthdate'   => Carbon::parse($data['birth_date'])->format('Y-m-d'),
+        ]);
+        if (isset($oneCResponse['error'])) {
+            if (in_array($oneCResponse['error'], [
+                'CustomerAlreadyExistPhone',
+                'CustomerAlreadyExistName',
+            ])) {
+                $uid = $oneCResponse['uid'];
+            } else {
+                return response()->json([
+                    'message' => 'Ошибка регистрации в 1С',
+                    'error'   => $oneCResponse['error'],
+                ], 422);
+            }
+        } else {
+            $uid = $oneCResponse['uid'] ?? null;
+        }
+        if (!$uid) {
+            return response()->json([
+                'message' => 'Не удалось получить UID клиента',
+            ], 500);
+        }
+        User::create([
+            'uid'   => $uid,
+            'name'  => $data['name'],
+            'email' => $data['email'] ?? null,
+            'phone' => $data['phone'],
+            'password' => Hash::make(Str::random(12)),
+        ]);
+        $signInResponse = $this->oneC->signIn([
+            'phone' => $data['phone'],
+        ]);
+        return response()->json($signInResponse);
+    }
+
     public function profile(Request $request)
     {
         return new UserResource($request->user());

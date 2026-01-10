@@ -9,9 +9,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->uuid('uid')->unique()->nullable()->after('id'); // UID из 1С
-            $table->string('phone')->nullable()->after('email');
-            $table->string('status')->default('active')->after('phone');
+            $table->uuid('uid')->unique()->nullable()->after('id');
+            $table->string('phone')->after('email')->unique();
+            $table->string('one_c_token')->nullable();
         });
     }
 
