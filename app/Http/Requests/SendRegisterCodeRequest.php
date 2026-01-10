@@ -16,7 +16,7 @@ class SendRegisterCodeRequest extends FormRequest
         return [
             'name'   => ['required', 'string', 'max:255'],
             'birth_date'  => ['required', 'date', 'before:today'],
-            'email'       => ['nullable', 'email'],
+            'email'       => ['required', 'email'],
             'phone'       => ['required', 'string', 'unique:users,phone'],
         ];
     }
