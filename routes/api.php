@@ -12,9 +12,8 @@ use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\UserProfileController;
 
 Route::post('login/send-code', [AuthController::class, 'sendLoginCode']);
-Route::post('login/verify', [AuthController::class, 'verifyLoginCode']);
+Route::post('auth/verify', [AuthController::class, 'verifyCode']);
 Route::post('register/send-code', [AuthController::class, 'sendRegisterCode']);
-Route::post('register/verify', [AuthController::class, 'verifyRegisterCode']);
 
 Route::get('/gyms', [GymController::class, 'gymList']);
 Route::get('/memberships', [MembershipController::class, 'index']);
