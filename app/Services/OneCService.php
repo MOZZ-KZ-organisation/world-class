@@ -53,10 +53,11 @@ class OneCService
 		return $response->json();
 	}
 
-    public function changeProfile(array $data, string $authKey): array
+    public function changeProfile(array $data, string $oneCToken): array
     {
-        return $this->sendRequest(
-            'changeProfile', $data, $authKey
-        );
+        $response = Http::withHeaders(
+            $this->headers('changeProfile', $oneCToken)
+        )->post($this->baseUrl, $data);
+        return $response->json();
     }
 }

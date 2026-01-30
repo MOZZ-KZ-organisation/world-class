@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ChangeEmailRequest;
 use App\Http\Requests\VerifyCodeRequest;
 use App\Models\User;
 use Illuminate\Support\Str;
@@ -114,4 +115,25 @@ class AuthController extends Controller
             'user'    => $user,
         ]);
     }
+
+    public function changeEmail(ChangeEmailRequest $request, OneCService $oneC)
+    {
+        $user = $request->user();
+        if (!$user || !$user->one_c_token) {
+            return response()->json([
+                'message' => 'Пользователь не авторизован в 1С'
+            ], 401);
+        }
+        $response = $oneC->changeProfile(
+            ['email' => $request->email], $user->one_c_token
+        );
+        if (isset($response['result']) && $response['result'] !== 'Ok') {
+            return response()->json([
+                'message' => 'Не удалось обновить email в 1С',
+                'error'   => $response,
+            ], 422);
+        }
+        return response()->json(['message' => 'Email успешно обновлён']);
+    }
+
 }
