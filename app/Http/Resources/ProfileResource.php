@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 
 class ProfileResource extends JsonResource
 {
@@ -11,20 +12,18 @@ class ProfileResource extends JsonResource
     {
         $profile = $this['profile'];
         $user    = $this['user'];
-
         $fullName = trim(implode(' ', array_filter([
             $profile['lastName']   ?? null,
             $profile['firstName']  ?? null,
             $profile['secondName'] ?? null,
         ])));
-
         return [
             'full_name' => $fullName,
             'phone'     => $profile['phone'] ?? null,
             'email'     => $profile['email'] ?? null,
             'photo'     => !empty($profile['photo'])
                 ? $profile['photo']
-                : $user->avatar,
+                : url(Storage::url($user->avatar)),
         ];
     }
 }
