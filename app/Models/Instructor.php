@@ -18,4 +18,15 @@ class Instructor extends Model
     protected $casts = [
         'presentation' => 'array',
     ];
+
+    public function getPresentationAttribute($value)
+    {
+        if (is_string($value)) {
+            return json_encode(
+                json_decode($value, true),
+                JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT
+            );
+        }
+        return $value;
+    }
 }
