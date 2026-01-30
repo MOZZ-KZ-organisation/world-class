@@ -103,29 +103,20 @@ class AuthController extends Controller
         return response()->json($signInResponse);
     }
 
-    public function profile(Request $request)
+    public function profile(Request $request, OneCService $oneC)
     {
-        return new UserResource($request->user());
+        $user = $request->user();
+        if (!$user || !$user->one_c_token) {
+            return response()->json([
+                'message' => 'Пользователь не авторизован в 1С'
+            ], 401);
+        }
+        $profile = $oneC->accountProfile($user->one_c_token);
+        if (isset($profile['result']) && $profile['result'] === 'userNotfound') {
+            return response()->json([
+                'message' => 'Пользователь не найден в 1С'
+            ], 404);
+        }
+        return response()->json($profile);
     }
-
-	public function userSummary(Request $request)
-	{
-		$user = $request->user();
-		$profile = $this->oneC->getAccountProfile();
-        if (!$profile || isset($profile['error'])) {
-            return response()->json([
-                'message' => 'Ошибка получения профиля пользователя'
-            ], 502);
-        }
-        $summary = $this->oneC->getUserSummary();
-        if (!$summary || isset($summary['error'])) {
-            return response()->json([
-                'message' => 'Ошибка получения сводной информации'
-            ], 502);
-        }
-		return response()->json([
-			'user' => new UserProfileResource($profile),
-			'summary' => $summary
-		]);
-	}
 }

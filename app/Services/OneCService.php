@@ -36,28 +36,20 @@ class OneCService
             ->post($this->baseUrl, $data);
         return $response->json();
     }
+
+    public function accountProfile(string $oneCToken): array
+    {
+        $response = Http::withHeaders(
+            $this->headers('accountProfile', $oneCToken)
+        )->post($this->baseUrl);
+        return $response->json();
+    }
+
 	
 	public function sendRequest(string $requestName, array $payload): array
 	{
 		$response = Http::withHeaders($this->headers($requestName))
 			->post($this->baseUrl, $payload);
-		return $response->json();
-	}
-	
-    public function getAccountProfile(): array
-    {
-        return $this->sendRequest(
-            'accountProfile', [],
-        );
-    }
-
-	public function getUserSummary(): array
-	{
-		$headers = array_merge(
-			$this->headers('userSummary')
-		);
-		$response = Http::withHeaders($headers)
-			->post($this->baseUrl, []);
 		return $response->json();
 	}
 
