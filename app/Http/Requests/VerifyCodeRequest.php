@@ -15,7 +15,7 @@ class VerifyCodeRequest extends FormRequest
     {
         return [
             'phone' => ['required', 'string'],
-            'password' => ['required', 'digits:6'],
+            'password' => ['required', 'digits:4'],
         ];
     }
 }
