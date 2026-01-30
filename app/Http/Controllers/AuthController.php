@@ -2,20 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\LoginRequest;
-use App\Http\Requests\RegisterRequest;
 use App\Http\Requests\VerifyCodeRequest;
-use App\Models\EmailCode;
 use App\Models\User;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
-use App\Http\Requests\RegisterDeviceRequest;
-use App\Http\Requests\SignInRequest;
-use App\Http\Requests\ConfirmPhoneRequest;
 use App\Http\Requests\SendLoginCodeRequest;
 use App\Http\Requests\SendRegisterCodeRequest;
-use App\Http\Resources\UserProfileResource;
-use App\Http\Resources\UserResource;
+use App\Http\Resources\ProfileResource;
 use App\Services\OneCService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -117,6 +109,9 @@ class AuthController extends Controller
                 'message' => 'Пользователь не найден в 1С'
             ], 404);
         }
-        return response()->json($profile);
+        return new ProfileResource([
+            'profile' => $profile,
+            'user'    => $user,
+        ]);
     }
 }
