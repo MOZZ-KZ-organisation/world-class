@@ -133,7 +133,7 @@ class AuthController extends Controller
                 'error'   => $response,
             ], 422);
         }
+        $user->update(['email' => $request->email]);
         return response()->json(['message' => 'Email успешно обновлён']);
     }
-
 }
