@@ -127,7 +127,7 @@ class AuthController extends Controller
         $response = $oneC->changeProfile(
             ['email' => $request->email], $user->one_c_token
         );
-        if (isset($response['result']) && $response['result'] !== 'Ok') {
+        if (isset($response['result']) && $response['result'] !== 'Ок') {
             return response()->json([
                 'message' => 'Не удалось обновить email в 1С',
                 'error'   => $response,
