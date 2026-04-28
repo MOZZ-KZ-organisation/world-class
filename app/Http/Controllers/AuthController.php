@@ -67,6 +67,11 @@ class AuthController extends Controller
                 'CustomerAlreadyExistName',
             ])) {
                 $uid = $oneCResponse['uid'];
+                $userCode = $oneCResponse['userCode'];
+                $customers = $this->oneC->sendRequest('getCustomer', [
+                    'subStr' => $userCode
+                ]);
+                $customerFrom1C = $customers[0];
             } else {
                 return response()->json([
                     'message' => 'Ошибка регистрации в 1С',
@@ -75,18 +80,31 @@ class AuthController extends Controller
             }
         } else {
             $uid = $oneCResponse['uid'] ?? null;
+            $userCode = $oneCResponse['userCode'] ?? null;
         }
         if (!$uid) {
             return response()->json([
                 'message' => 'Не удалось получить UID клиента',
             ], 500);
         }
+        if ($customerFrom1C) {
+            $name = trim(
+                ($customerFrom1C['firstName'] ?? '') . ' ' .
+                ($customerFrom1C['lastName'] ?? '')
+            );
+            $phone = $customerFrom1C['phoneNumber'] ?: $data['phone'];
+            $email = $data['email'] ?? null;
+        } else {
+            $name = $data['name'];
+            $phone = $data['phone'];
+            $email = $data['email'] ?? null;
+        }
         User::updateOrCreate(
             ['uid' => $uid],
             [
-                'name'  => $data['name'],
-                'email' => $data['email'] ?? null,
-                'phone' => $data['phone'],
+                'name'       => $name,
+                'email'      => $email,
+                'phone'      => $phone,
                 'password' => Hash::make(Str::random(12)),
             ]
         );
