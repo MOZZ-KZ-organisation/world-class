@@ -40,12 +40,11 @@ class OneCService
     public function accountProfile(string $oneCToken): array
     {
         $response = Http::withHeaders(
-            $this->headers('accountProfile', $oneCToken)
+            $this->headers('userProfile', $oneCToken)
         )->post($this->baseUrl);
         return $response->json();
     }
 
-	
 	public function sendRequest(string $requestName, array $payload): array
 	{
 		$response = Http::withHeaders($this->headers($requestName))
