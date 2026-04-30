@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\CurrentMembershipResource;
 use App\Http\Resources\MembershipDetailsResource;
 use App\Http\Resources\MembershipResource;
 use App\Models\Membership;
@@ -94,6 +95,6 @@ class MembershipController extends Controller
         $current = collect($memberships)
             ->firstWhere('status', 'active') 
             ?? $memberships[0];
-        return new MembershipResource($current);
+        return new CurrentMembershipResource($current);
     }
 }
