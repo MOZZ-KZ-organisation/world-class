@@ -76,4 +76,24 @@ class MembershipController extends Controller
         ]);
         return new MembershipDetailsResource($membership);
     }
+
+    public function currentMembership(Request $request, OneCService $oneC)
+    {
+        $user = $request->user();
+        if (!$user || !$user->one_c_token) {
+            return response()->json([
+                'message' => 'Пользователь не авторизован в 1С'
+            ], 401);
+        }
+        $memberships = $oneC->membershipList($user->one_c_token);
+        if (empty($memberships)) {
+            return response()->json([
+                'message' => 'Клубные карты не найдены'
+            ], 404);
+        }
+        $current = collect($memberships)
+            ->firstWhere('status', 'active') 
+            ?? $memberships[0];
+        return new MembershipResource($current);
+    }
 }

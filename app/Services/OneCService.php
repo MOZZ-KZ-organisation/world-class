@@ -41,8 +41,7 @@ class OneCService
     {
         $response = Http::withHeaders(
                 $this->headers('userProfile', $oneCToken)
-            )
-            ->withBody('', 'application/json')
+            )->withBody('', 'application/json')
             ->post($this->baseUrl);
         return $response->json() ?? [];
     }
@@ -60,5 +59,15 @@ class OneCService
             $this->headers('changeProfile', $oneCToken)
         )->post($this->baseUrl, $data);
         return $response->json();
+    }
+
+    public function membershipList(string $oneCToken): array
+    {
+        $response = Http::withHeaders(
+            $this->headers('membershipList', $oneCToken)
+        )->post($this->baseUrl, [
+            'customerType' => 'self'
+        ]);
+        return $response->json() ?? [];
     }
 }
