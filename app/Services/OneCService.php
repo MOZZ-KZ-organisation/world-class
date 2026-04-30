@@ -70,4 +70,9 @@ class OneCService
         ]);
         return $response->json() ?? [];
     }
+
+    public function freezeMembership(string $token, array $data)
+    {
+        return $this->sendRequest('membershipFreezing', $data);
+    }
 }

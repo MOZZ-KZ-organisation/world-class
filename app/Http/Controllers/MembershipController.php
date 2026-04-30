@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\FreezeMembershipRequest;
 use App\Http\Resources\CurrentMembershipResource;
 use App\Http\Resources\MembershipDetailsResource;
 use App\Http\Resources\MembershipResource;
 use App\Models\Membership;
 use App\Services\OneCService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class MembershipController extends Controller
@@ -96,5 +98,46 @@ class MembershipController extends Controller
             ->firstWhere('status', 'active') 
             ?? $memberships[0];
         return new CurrentMembershipResource($current);
+    }
+
+    public function freeze(FreezeMembershipRequest $request, OneCService $oneC)
+    {
+        $user = $request->user();
+        if (!$user || !$user->one_c_token) {
+            return response()->json([
+                'message' => 'Пользователь не авторизован в 1С'
+            ], 401);
+        }
+        $payload = [
+            'uid' => $request->uid,
+            'startDate' => Carbon::parse($request->start_date)->format('Y-m-d'),
+            'endDate'   => Carbon::parse($request->end_date)->format('Y-m-d'),
+            'type' => 'freezing'
+        ];
+        $response = $oneC->freezeMembership($user->one_c_token, $payload);
+        if (isset($response['result'])) {
+            if ($response['result'] === 'cardAlreadyFrozen') {
+                return response()->json([
+                    'message' => 'Абонемент уже заморожен'
+                ], 422);
+            }
+            if ($response['result'] === 'IncorrectParameter') {
+                return response()->json([
+                    'message' => 'Некорректный период заморозки (максимум 30 дней)'
+                ], 422);
+            }
+            return response()->json([
+                'message' => 'Ошибка 1С',
+                'error' => $response
+            ], 422);
+        }
+        return response()->json([
+            'message' => 'Заморозка успешно оформлена',
+            'data' => [
+                'start_date' => Carbon::parse($response['startDate'])->format('d.m.Y'),
+                'end_date'   => Carbon::parse($response['endDate'])->format('d.m.Y'),
+                'remaining_days' => $response['freezing'], // сколько осталось
+            ]
+        ]);
     }
 }
