@@ -14,6 +14,7 @@ class OneCService
         $headers = [
 			'Host' => 'solutions.worldclass.ru',
 			'Content-Type' => 'application/json',
+            'Accept' => 'application/json',
 			'request' => $request,
 			'language' => 'ru',
 			'brand' => 'WorldClass',
@@ -50,6 +51,10 @@ class OneCService
 	{
 		$response = Http::withHeaders($this->headers($requestName))
 			->post($this->baseUrl, $payload);
+        Log::info('1C response', [
+            'status' => $response->status(),
+            'body' => $response->body(),
+        ]);
 		return $response->json();
 	}
 
