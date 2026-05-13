@@ -22,6 +22,7 @@ class CurrentMembershipResource extends JsonResource
             'freeze_days' => $this['freezing'],
             'can_freeze' => $this['canPurchaseFreezing'],
             'gym' => $this['gymList'][0]['name'] ?? null,
+            'gym_uid' => $this['gymList'][0]['uid'] ?? null,
             'owner' => [
                 'name' => $this['owner']['name'] ?? null,
             ],
