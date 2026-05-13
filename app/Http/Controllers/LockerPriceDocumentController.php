@@ -14,7 +14,7 @@ class LockerPriceDocumentController extends Controller
             'gym_uid' => 'required|string',
         ]);
         $document = LockerPriceDocument::where(
-            'onec_club_uid', $request->club_uid)->first();
+            'onec_club_uid', $request->gym_uid)->first();
         if (!$document) {
             return response()->json(['message' => 'Документ не найден'], 404);
         }
