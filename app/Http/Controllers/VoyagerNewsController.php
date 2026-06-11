@@ -75,9 +75,10 @@ class VoyagerNewsController extends VoyagerBaseController
     public function destroy(Request $request, $id)
     {
         $news = News::with('images')->findOrFail($id);
-        foreach ($news->images ?? [] as $image) {
+        foreach ($news->images as $image) {
             Storage::disk('public')->delete($image->path);
         }
+        \DB::table('news_images')->where('news_id', $id)->delete();
         if ($news->video) {
             Storage::disk('public')->delete($news->video);
         }
