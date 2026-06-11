@@ -25,7 +25,11 @@ class News extends Model
         static::saving(function (self $news) {
             $hasUploadedVideo = request()->hasFile('video');
             $videoInput = request()->input('video');
-            $news->has_video = $hasUploadedVideo || !empty($videoInput);
+            if ($hasUploadedVideo || !empty($videoInput)) {
+                $news->has_video = true;
+            } else {
+                $news->has_video = !empty($news->video);
+            }
         });
     }
 
