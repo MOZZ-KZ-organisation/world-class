@@ -82,6 +82,12 @@ class VoyagerNewsController extends VoyagerBaseController
         if ($news->video) {
             Storage::disk('public')->delete($news->video);
         }
-        return parent::destroy($request, $id);
+        $news->delete();
+        return redirect()
+            ->route('voyager.news.index')
+            ->with([
+                'message'    => __('voyager::generic.successfully_deleted') . " {$this->getSlug($request)}",
+                'alert-type' => 'success',
+            ]);
     }
 }
