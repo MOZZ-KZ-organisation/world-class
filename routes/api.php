@@ -25,6 +25,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me/locker-price-document', [LockerPriceDocumentController::class, 'myClubDocument']);
     Route::get('/my-membership', [MembershipController::class, 'currentMembership']);
     Route::post('/membership/freeze', [MembershipController::class, 'freeze']);
+    Route::post('/schedules/book', [ScheduleController::class, 'book']);
 });
 
 Route::get('/news', [NewsController::class, 'index']);
@@ -33,7 +34,8 @@ Route::get('/news/{news}', [NewsController::class, 'show']);
 Route::get('/notifications', [NotificationController::class, 'index']);
 
 Route::get('/instructors', [InstructorController::class, 'index']);
-Route::get('/instructors/{instructor}', [InstructorController::class, 'show']);
-
+Route::get('/instructors/{uid}', [InstructorController::class, 'show']);
+Route::get('/instructors/{uid}/schedule', [InstructorController::class, 'schedule']);
+ 
 Route::get('/schedules', [ScheduleController::class, 'index']);
-Route::get('/schedules/{schedule}', [ScheduleController::class, 'show']);
+Route::get('/schedules/{docId}', [ScheduleController::class, 'show']);
