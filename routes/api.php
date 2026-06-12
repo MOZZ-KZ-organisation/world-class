@@ -34,8 +34,8 @@ Route::get('/news/{news}', [NewsController::class, 'show']);
 Route::get('/notifications', [NotificationController::class, 'index']);
 
 Route::get('/instructors', [InstructorController::class, 'index']);
-Route::get('/instructors/{uid}', [InstructorController::class, 'show']);
-Route::get('/instructors/{uid}/schedule', [InstructorController::class, 'schedule']);
+Route::get('/instructors/{instructor}', [InstructorController::class, 'show']);
+Route::get('/instructors/{onecuid}/schedule', [InstructorController::class, 'schedule']);
  
 Route::get('/schedules', [ScheduleController::class, 'index']);
 Route::get('/schedules/{docId}', [ScheduleController::class, 'show']);
