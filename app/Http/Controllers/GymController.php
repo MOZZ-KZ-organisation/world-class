@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Resources\GymResource;
+use App\Models\Club;
 use App\Services\OneCService;
 use Illuminate\Http\Request;
 
@@ -25,6 +26,12 @@ class GymController extends Controller
         if (!is_array($items)) {
             return response()->json(['message' => 'Ошибка при получении списка клубов'], 400);
         }
-        return GymResource::collection(collect($items));
+        $clubsMap = Club::pluck('id', 'uid')->toArray();
+        $collection = collect($items)->map(function ($item) use ($clubsMap) {
+            $uid = $item['uid'] ?? null;
+            $item['id'] = $clubsMap[$uid] ?? null; 
+            return $item;
+        });
+        return GymResource::collection($collection);
     }
 }
