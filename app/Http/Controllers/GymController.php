@@ -26,7 +26,7 @@ class GymController extends Controller
         if (!is_array($items)) {
             return response()->json(['message' => 'Ошибка при получении списка клубов'], 400);
         }
-        $clubsMap = Club::pluck('id', 'uid')->toArray();
+        $clubsMap = Club::pluck('id', 'onec_uid')->toArray();
         $collection = collect($items)->map(function ($item) use ($clubsMap) {
             $uid = $item['uid'] ?? null;
             $item['id'] = $clubsMap[$uid] ?? null; 
