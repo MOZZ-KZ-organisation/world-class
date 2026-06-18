@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 
 class InstructorResource extends JsonResource
 {
@@ -15,7 +16,7 @@ class InstructorResource extends JsonResource
             'name'        => $this->name,
             // Должность тренера, например "Медицинская сестра по косметологии"
             'position'    => $this->position,
-            'photo'       => $this->photo,
+            'photo'       => url(Storage::url($this->photo)),
             // "Об инструкторе" на детальном экране
             'description' => $this->description,
             'is_favorite' => $this->when(
