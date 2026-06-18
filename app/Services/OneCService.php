@@ -76,28 +76,28 @@ class OneCService
         return $this->sendRequest('membershipFreezing', $data);
     }
 
-    public function gymSchedule(array $gymList, string $startDate, string $endDate, array $filters = []): array
-    {
-        $payload = array_merge([
-            'gymList'   => $gymList,
-            'startDate' => $startDate . 'T00:00:00',
-            'endDate'   => $endDate . 'T23:59:59',
-        ], $filters);
-        $response = Http::withHeaders($this->headers('gymScheduleNew'))
-            ->post($this->baseUrl, $payload);
+    // public function gymSchedule(array $gymList, string $startDate, string $endDate, array $filters = []): array
+    // {
+    //     $payload = array_merge([
+    //         'gymList'   => $gymList,
+    //         'startDate' => $startDate . 'T00:00:00',
+    //         'endDate'   => $endDate . 'T23:59:59',
+    //     ], $filters);
+    //     $response = Http::withHeaders($this->headers('gymScheduleNew'))
+    //         ->post($this->baseUrl, $payload);
  
-        return $response->json() ?? [];
-    }
+    //     return $response->json() ?? [];
+    // }
  
-    public function scheduleRegistration(string $docId, string $type, string $authKey): array
-    {
-        $payload = [
-            'docId' => $docId,
-            'type'  => $type,
-        ];
-        $response = Http::withHeaders($this->headers('scheduleRegistration', $authKey))
-            ->post($this->baseUrl, $payload);
+    // public function scheduleRegistration(string $docId, string $type, string $authKey): array
+    // {
+    //     $payload = [
+    //         'docId' => $docId,
+    //         'type'  => $type,
+    //     ];
+    //     $response = Http::withHeaders($this->headers('scheduleRegistration', $authKey))
+    //         ->post($this->baseUrl, $payload);
  
-        return $response->json() ?? [];
-    }
+    //     return $response->json() ?? [];
+    // }
 }

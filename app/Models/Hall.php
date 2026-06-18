@@ -6,7 +6,12 @@ use Illuminate\Database\Eloquent\Model;
 
 class Hall extends Model
 {
-    protected $fillable = ['name'];
+    protected $fillable = ['club_id', 'name'];
+
+    public function club()
+    {
+        return $this->belongsTo(Club::class);
+    }
 
     public function schedules()
     {

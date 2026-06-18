@@ -7,26 +7,25 @@ use Illuminate\Database\Eloquent\Model;
 class Instructor extends Model
 {
     protected $fillable = [
-        'onec_uid',
-        'gym_uid',
+        'club_id',
         'name',
+        'position',
         'photo',
-        'gender',
-        'presentation',
+        'description',
     ];
 
-    protected $casts = [
-        'presentation' => 'array',
-    ];
-
-    public function getPresentationAttribute($value)
+    public function club()
     {
-        if (is_string($value)) {
-            return json_encode(
-                json_decode($value, true),
-                JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT
-            );
-        }
-        return $value;
+        return $this->belongsTo(Club::class);
+    }
+
+    public function schedules()
+    {
+        return $this->hasMany(Schedule::class);
+    }
+
+    public function favoritedBy()
+    {
+        return $this->belongsToMany(User::class, 'instructor_favorites')->withTimestamps();
     }
 }

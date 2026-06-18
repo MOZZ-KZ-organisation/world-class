@@ -10,6 +10,8 @@ return new class extends Migration
     {
         Schema::create('instructors', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('club_id')->nullable()
+                ->constrained('clubs')->nullOnDelete();
             $table->string('name');
             $table->string('photo')->nullable(); 
             $table->string('position')->nullable();

@@ -7,15 +7,21 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class InstructorResource extends JsonResource
 {
-    public function toArray($request)
+    public function toArray(Request $request): array
     {
         return [
-            'id'           => $this->id,
-            'onec_uid'     => $this->onec_uid,
-            'name'         => $this->name,
-            'gender'       => $this->gender,
-            'photo'        => $this->photo,
-            'presentation' => $this->presentation ?? [],
+            'id'          => $this->id,
+            'club_id'     => $this->club_id,
+            'name'        => $this->name,
+            // Должность тренера, например "Медицинская сестра по косметологии"
+            'position'    => $this->position,
+            'photo'       => $this->photo,
+            // "Об инструкторе" на детальном экране
+            'description' => $this->description,
+            'is_favorite' => $this->when(
+                $request->user() !== null,
+                fn () => $this->favoritedBy->contains($request->user()->id)
+            ),
         ];
     }
 }

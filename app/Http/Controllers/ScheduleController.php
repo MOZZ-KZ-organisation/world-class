@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\ScheduleResource;
+use App\Models\Schedule;
 use App\Services\OneCService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -9,227 +11,109 @@ use Illuminate\Support\Facades\Log;
 
 class ScheduleController extends Controller
 {
-    protected OneCService $oneC;
-
-    public function __construct(OneCService $oneC)
-    {
-        $this->oneC = $oneC;
-    }
-
     public function index(Request $request)
     {
-        $gymId = $request->query('gym_id');
-        if (!$gymId) {
-            return response()->json(['message' => 'Параметр gym_id обязателен'], 422);
+        $query = Schedule::query()->with(['hall', 'instructor', 'favoritedBy', 'bookedBy']);
+        if ($request->filled('club_id')) {
+            $query->where('club_id', $request->query('club_id'));
         }
-        if ($request->query('date')) {
-            $startDate = $request->query('date');
-            $endDate   = $request->query('date');
+        if ($request->filled('date')) {
+            $query->whereDate('date', $request->query('date'));
         } else {
             $startDate = $request->query('start_date', Carbon::today()->toDateString());
-            $endDate   = $request->query('end_date',   Carbon::today()->addDays(6)->toDateString());
+            $endDate   = $request->query('end_date', Carbon::today()->addDays(6)->toDateString());
+            $query->whereBetween('date', [$startDate, $endDate]);
         }
-        $filters = [];
-        if ($request->query('employee_id')) {
-            $filters['employeeId'] = $request->query('employee_id');
+        if ($request->filled('instructor_id')) {
+            $query->where('instructor_id', $request->query('instructor_id'));
         }
-        if ($request->query('service_id')) {
-            $filters['serviceDescriptionId'] = $request->query('service_id');
+        if ($request->filled('hall_id')) {
+            $query->where('hall_id', $request->query('hall_id'));
         }
-        $items = $this->oneC->gymSchedule([$gymId], $startDate, $endDate, $filters);
-        if (!is_array($items)) {
-            Log::error('gymSchedule returned non-array', ['gymId' => $gymId, 'response' => $items]);
-            return response()->json(['message' => 'Ошибка при получении расписания из 1С'], 502);
+        if ($request->filled('query')) {
+            $query->where('title', 'like', '%' . $request->query('query') . '%');
         }
-        $query = $request->query('query');
-        if ($query) {
-            $items = array_filter($items, function ($item) use ($query) {
-                return stripos($item['service']['name'] ?? '', $query) !== false;
+        if ($request->boolean('has_places')) {
+            $query->whereColumn('booked_count', '<', 'capacity');
+        }
+        if ($request->boolean('favorite_instructors') && $request->user()) {
+            $query->whereHas('instructor.favoritedBy', function ($q) use ($request) {
+                $q->where('users.id', $request->user()->id);
             });
         }
-        $grouped = $this->formatAndGroup($items);
+        if ($request->boolean('favorite_schedules') && $request->user()) {
+            $query->whereHas('favoritedBy', function ($q) use ($request) {
+                $q->where('users.id', $request->user()->id);
+            });
+        }
+        $schedules = $query->orderBy('date')->orderBy('start_time')->get();
         return response()->json([
-            'data' => $grouped,
-            'meta' => [
-                'start_date' => $startDate,
-                'end_date'   => $endDate,
-                'gym_id'     => $gymId,
-                'total'      => count($items),
-            ],
+            'data' => $this->groupByDate($schedules, $request),
         ]);
     }
 
-    public function show(Request $request, string $docId)
+    public function show(Request $request, Schedule $schedule)
     {
-        $gymId = $request->query('gym_id');
-        $date  = $request->query('date', Carbon::today()->toDateString());
-        if (!$gymId) {
-            return response()->json(['message' => 'Параметр gym_id обязателен'], 422);
-        }
-        $startDate = Carbon::parse($date)->subDay()->toDateString();
-        $endDate   = Carbon::parse($date)->addDay()->toDateString();
-        $items = $this->oneC->gymSchedule([$gymId], $startDate, $endDate);
-        if (!is_array($items)) {
-            return response()->json(['message' => 'Ошибка при получении данных из 1С'], 502);
-        }
-        $lesson = null;
-        foreach ($items as $item) {
-            if (($item['docId'] ?? null) === $docId) {
-                $lesson = $item;
-                break;
-            }
-        }
-        if (!$lesson) {
-            return response()->json(['message' => 'Занятие не найдено'], 404);
-        }
-        return response()->json([
-            'data' => $this->formatLesson($lesson),
-        ]);
+        $schedule->load(['hall', 'instructor', 'favoritedBy', 'bookedBy']);
+        return new ScheduleResource($schedule);
     }
 
-    /**
-     * POST /schedules/book
-     * Запись или отмена записи на занятие
-     *
-     * Body: { doc_id: string, type: 'reserve'|'cancel' }
-     * Auth: Bearer token (sanctum)
-     */
-    public function book(Request $request)
+    public function book(Request $request, Schedule $schedule)
     {
-        $request->validate([
-            'doc_id' => 'required|string',
-            'type'   => 'required|in:reserve,cancel',
-        ]);
-
-        /** @var \App\Models\User $user */
         $user = $request->user();
-
-        if (!$user || !$user->onec_token) {
-            return response()->json(['message' => 'Необходима авторизация'], 401);
+        if ($schedule->bookedBy()->where('users.id', $user->id)->exists()) {
+            return response()->json(['message' => 'Вы уже записаны на это занятие'], 422);
         }
-
-        $result = $this->oneC->scheduleRegistration(
-            $request->input('doc_id'),
-            $request->input('type'),
-            $user->onec_token
-        );
-
-        if (!is_array($result)) {
-            return response()->json(['message' => 'Ошибка при обращении к 1С'], 502);
+        if ($schedule->available_places <= 0) {
+            return response()->json(['message' => 'Время кто-то занял'], 409);
         }
-
-        // 1С возвращает pageType: 'activity' (успех) или 'payment' (нужна оплата)
-        $pageType = $result['pageType'] ?? null;
-        $success  = in_array($pageType, ['activity', 'payment']);
-
-        return response()->json([
-            'success'   => $success,
-            'page_type' => $pageType,
-            'type'      => $request->input('type'),
-            'message'   => $request->input('type') === 'reserve'
-                ? ($success ? 'Вы успешно записаны' : 'Не удалось записаться')
-                : ($success ? 'Ваша запись удалена' : 'Не удалось отменить запись'),
-            'raw' => $result,
-        ]);
+        $schedule->bookedBy()->attach($user->id);
+        $schedule->increment('booked_count');
+        return response()->json(['message' => 'Вы успешно записаны']);
     }
 
-    // -------------------------------------------------------
-    //  Приватные методы форматирования
-    // -------------------------------------------------------
+    public function cancelBooking(Request $request, Schedule $schedule)
+    {
+        $user = $request->user();
+        $exists = $schedule->bookedBy()->where('users.id', $user->id)->exists();
+        if (!$exists) {
+            return response()->json(['message' => 'Вы не записаны на это занятие'], 422);
+        }
+        $schedule->bookedBy()->detach($user->id);
+        $schedule->decrement('booked_count');
+        return response()->json(['message' => 'Ваша запись удалена']);
+    }
 
-    /**
-     * Группируем список занятий по датам
-     * Возвращаем массив: [ { date, date_label, weekday, lessons: [...] }, ... ]
-     */
-    private function formatAndGroup(array $items): array
+    public function toggleFavorite(Request $request, Schedule $schedule)
+    {
+        $user = $request->user();
+        $exists = $schedule->favoritedBy()->where('users.id', $user->id)->exists();
+        if ($exists) {
+            $schedule->favoritedBy()->detach($user->id);
+            $isFavorite = false;
+        } else {
+            $schedule->favoritedBy()->attach($user->id);
+            $isFavorite = true;
+        }
+        return response()->json(['is_favorite' => $isFavorite]);
+    }
+
+    private function groupByDate($schedules, Request $request): array
     {
         $grouped = [];
-        foreach ($items as $item) {
-            $lesson    = $this->formatLesson($item);
-            $dateKey   = $lesson['date']; // YYYY-MM-DD
+        foreach ($schedules as $schedule) {
+            $dateKey = $schedule->date->toDateString();
             if (!isset($grouped[$dateKey])) {
-                $carbon = Carbon::parse($dateKey)->locale('ru');
                 $grouped[$dateKey] = [
                     'date'       => $dateKey,
-                    'date_label' => $carbon->isoFormat('dddd, DD MMMM'), // пятница, 04 апреля
-                    'weekday'    => $carbon->isoFormat('dd'),             // Пт
-                    'day'        => $carbon->day,
-                    'month'      => $carbon->isoFormat('MMM'),
+                    'date_label' => $schedule->date_label,
+                    'weekday'    => $schedule->weekday,
                     'lessons'    => [],
                 ];
             }
-            $grouped[$dateKey]['lessons'][] = $lesson;
+            $grouped[$dateKey]['lessons'][] = (new ScheduleResource($schedule))->toArray($request);
         }
-
-        // Сортируем по дате
         ksort($grouped);
-
-        // Сортируем занятия внутри каждого дня по времени начала
-        foreach ($grouped as &$day) {
-            usort($day['lessons'], fn($a, $b) => strcmp($a['start_time'], $b['start_time']));
-        }
-
         return array_values($grouped);
-    }
-
-    /**
-     * Форматируем одно занятие из ответа 1С в структуру для мобилки
-     */
-    private function formatLesson(array $item): array
-    {
-        // date из 1С приходит в формате '2025-04-04T09:00:00' или '2025-04-04 09:00:00'
-        $startCarbon = Carbon::parse($item['date'] ?? '');
-        $duration    = (int) ($item['duration'] ?? 0);
-        $endCarbon   = $startCarbon->copy()->addMinutes($duration);
-
-        $employee = $item['employee'] ?? [];
-        $service  = $item['service']  ?? [];
-        $room     = $item['room']     ?? [];
-
-        $instructorName = trim(
-            ($employee['firstName'] ?? '') . ' ' . ($employee['lastName'] ?? '')
-        );
-
-        return [
-            'doc_id'          => $item['docId'] ?? null,
-            'date'            => $startCarbon->toDateString(),          // 2025-04-04
-            'start_time'      => $startCarbon->format('H:i'),           // 09:00
-            'end_time'        => $endCarbon->format('H:i'),             // 09:45
-            'duration'        => $duration,                             // 45 (минуты)
-            'duration_label'  => $duration . ' м.',                    // "45 м."
-
-            // Занятие
-            'title'           => $service['name'] ?? '',
-            'description'     => $service['shortDescription'] ?? null,
-            'photo'           => $service['photo'] ?? null,
-            'tags'            => $service['tagList'] ?? [],
-
-            // Зал
-            'hall'            => $room['name'] ?? null,
-            'hall_uid'        => $room['uid']  ?? null,
-
-            // Инструктор
-            'instructor' => [
-                'uid'    => $employee['uid']       ?? null,
-                'name'   => $instructorName ?: null,
-                'photo'  => $employee['photo']     ?? null,
-            ],
-
-            // Запись
-            'is_pre_booked'    => $item['isPreBooked']    ?? false,
-            'is_pre_paid'      => $item['isPrePaid']      ?? false,
-            'recorded'         => $item['recorded']       ?? false,
-            'can_record'       => $item['canRecord']      ?? false,
-            'can_cancel'       => $item['canCancel']      ?? false,
-            'available_places' => $item['availablePlaces'] ?? null,
-            'only_members'     => $item['onlyMembers']    ?? false,
-
-            // Доп. поля
-            'price'            => $item['price']          ?? 0,
-            'gym' => [
-                'uid'  => $item['gym']['uid']  ?? null,
-                'name' => $item['gym']['name'] ?? null,
-            ],
-        ];
     }
 }
