@@ -4,11 +4,13 @@ namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Auth;
 
 class ScheduleResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        $user = Auth::guard('sanctum')->user();
         return [
             'id'               => $this->id,
             'club_id'          => $this->club_id,
@@ -34,14 +36,8 @@ class ScheduleResource extends JsonResource
             'capacity'         => $this->capacity,           // "Кол-во мест: 12"
             'booked_count'     => $this->booked_count,
             'available_places' => $this->available_places,   // "Доступно: 0"
-            'is_favorite' => $this->when(
-                $request->user() !== null,
-                fn () => $this->favoritedBy->contains($request->user()->id)
-            ),
-            'is_booked' => $this->when(
-                $request->user() !== null,
-                fn () => $this->bookedBy->contains($request->user()->id)
-            ),
+            'is_favorite'      => $user ? $this->favoritedBy->contains($user->id) : false,
+            'is_booked'        => $user ? $this->bookedBy->contains($user->id) : false,
         ];
     }
 }
