@@ -9,6 +9,7 @@ use App\Models\Schedule;
 use App\Services\OneCService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class InstructorController extends Controller
 {
@@ -18,9 +19,10 @@ class InstructorController extends Controller
         if ($request->filled('club_id')) {
             $query->where('club_id', $request->query('club_id'));
         }
-        if ($request->boolean('favorites') && $request->user()) {
-            $query->whereHas('favoritedBy', function ($q) use ($request) {
-                $q->where('users.id', $request->user()->id);
+        $user = Auth::guard('sanctum')->user();
+        if ($request->boolean('favorites') && $user) {
+            $query->whereHas('favoritedBy', function ($q) use ($user) {
+                $q->where('users.id', $user->id);
             });
         }
         $instructors = $query->get();
