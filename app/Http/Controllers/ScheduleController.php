@@ -14,6 +14,7 @@ class ScheduleController extends Controller
     public function index(Request $request)
     {
         $query = Schedule::query()->with(['hall', 'instructor', 'favoritedBy', 'bookedBy']);
+        $user = Auth::guard('sanctum')->user();
         if ($request->filled('club_id')) {
             $query->where('club_id', $request->query('club_id'));
         }
@@ -36,14 +37,14 @@ class ScheduleController extends Controller
         if ($request->boolean('has_places')) {
             $query->whereColumn('booked_count', '<', 'capacity');
         }
-        if ($request->boolean('favorite_instructors') && $request->user()) {
-            $query->whereHas('instructor.favoritedBy', function ($q) use ($request) {
-                $q->where('users.id', $request->user()->id);
+        if ($request->boolean('favorite_instructors') && $user) {
+            $query->whereHas('instructor.favoritedBy', function ($q) use ($user) {
+                $q->where('users.id', $user->id);
             });
         }
-        if ($request->boolean('favorite_schedules') && $request->user()) {
-            $query->whereHas('favoritedBy', function ($q) use ($request) {
-                $q->where('users.id', $request->user()->id);
+        if ($request->boolean('favorite_schedules') && $user) {
+            $query->whereHas('favoritedBy', function ($q) use ($user) {
+                $q->where('users.id', $user->id);
             });
         }
         $schedules = $query->orderBy('date')->orderBy('start_time')->get();
