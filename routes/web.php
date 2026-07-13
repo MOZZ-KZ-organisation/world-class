@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ScheduleCalendarController;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
@@ -14,12 +15,12 @@ Route::group(['prefix' => 'admin'], function () {
 });
 
 Route::group(['prefix' => 'admin/schedule-calendar', 'middleware' => 'admin.user'], function () {
-    Route::get('/', [\App\Http\Controllers\Admin\ScheduleCalendarController::class, 'index'])->name('voyager.schedule-calendar');
-    Route::get('/meta', [\App\Http\Controllers\Admin\ScheduleCalendarController::class, 'meta'])->name('voyager.schedule-calendar.meta');
-    Route::get('/events', [\App\Http\Controllers\Admin\ScheduleCalendarController::class, 'events'])->name('voyager.schedule-calendar.events');
-    Route::post('/', [\App\Http\Controllers\Admin\ScheduleCalendarController::class, 'store'])->name('voyager.schedule-calendar.store');
-    Route::put('/{schedule}', [\App\Http\Controllers\Admin\ScheduleCalendarController::class, 'update'])->name('voyager.schedule-calendar.update');
-    Route::delete('/{schedule}', [\App\Http\Controllers\Admin\ScheduleCalendarController::class, 'destroy'])->name('voyager.schedule-calendar.destroy');
+    Route::get('/', [ScheduleCalendarController::class, 'index'])->name('voyager.schedule-calendar');
+    Route::get('/meta', [ScheduleCalendarController::class, 'meta'])->name('voyager.schedule-calendar.meta');
+    Route::get('/events', [ScheduleCalendarController::class, 'events'])->name('voyager.schedule-calendar.events');
+    Route::post('/', [ScheduleCalendarController::class, 'store'])->name('voyager.schedule-calendar.store');
+    Route::put('/{schedule}', [ScheduleCalendarController::class, 'update'])->name('voyager.schedule-calendar.update');
+    Route::delete('/{schedule}', [ScheduleCalendarController::class, 'destroy'])->name('voyager.schedule-calendar.destroy');
 });
 
 Route::delete('/admin/news-images/{id}', function($id) {
