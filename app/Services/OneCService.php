@@ -64,8 +64,16 @@ class OneCService
             'hash'               => $this->generateDeviceHash($timeStamp),
         ];
 
-        $response = Http::withHeaders($this->headers('registerDevice'))
+        $response = Http::withHeaders($this->headers('registerDevice', env('DEFAULT_AUTH_KEY')))
             ->post($this->baseUrl, $payload);
+
+        if (!$response->successful() || !isset($response->json()['token'])) {
+            Log::warning('1C registerDevice failed', [
+                'http_status' => $response->status(),
+                'payload'     => $payload,
+                'response'    => $response->json() ?? $response->body(),
+            ]);
+        }
 
         return $response->json() ?? [];
     }
