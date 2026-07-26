@@ -9,6 +9,17 @@ class OneCService
 {
     protected string $baseUrl = 'https://solutions.worldclass.ru/API/hs/external';
 
+    /**
+     * Список секций, доступных устройству после registerDevice.
+     * Взято из присланной 1С-инструкции.
+     */
+    protected const AVAILABLE_SECTIONS = [
+        'balance', 'bonus', 'membershipInfo', 'packageInfo', 'financialHistory',
+        'rentedLockerList', 'support', 'paymentPackage', 'fitness', 'spa',
+        'employees', 'forChildren', 'journal', 'personalBooking', 'nearestService',
+        'gymList', 'podcast',
+    ];
+
     protected function headers(string $request, ?string $authKey = null): array
     {
         $headers = [
@@ -17,22 +28,72 @@ class OneCService
 			'request' => $request,
 			'language' => 'ru',
 			'brand' => 'WorldClass',
-			'auth-key' => $authKey ?? env('DEFAULT_AUTH_KEY'),
+			'chain' => (string) env('ONEC_CHAIN_CODE', 261),
 		];
+        if ($authKey) {
+            $headers['auth-key'] = $authKey;
+        }
         return $headers;
     }
 
-    public function signIn(array $data): array
+    /**
+     * Шаг 1 по инструкции 1С: регистрируем "устройство" и получаем
+     * ЛИЧНЫЙ токен для этой попытки входа/регистрации.
+     *
+     * ВАЖНО: этот токен нужно передавать дальше и в signIn(), и в confirmPhone()
+     * для ОДНОЙ и той же попытки авторизации. Нельзя использовать общий
+     * DEFAULT_AUTH_KEY ("токен Холдинга") для signIn/confirmPhone — именно
+     * из-за этого 1С привязывает всех новых пользователей к одному и тому же
+     * "главному" токену и потом путает профили между собой.
+     */
+    public function registerDevice(?string $userAgent = null): array
+    {
+        $timeStamp = now()->timestamp;
+        $deviceLabel = $userAgent ?: ('server-' . $timeStamp . '-' . bin2hex(random_bytes(4)));
+
+        $payload = [
+            'appType'            => 'Customer',
+            'appVersion'         => (int) env('ONEC_APP_VERSION', 101),
+            'chainCode'          => (int) env('ONEC_CHAIN_CODE', 261),
+            'deviceModel'        => $deviceLabel,
+            'deviceToken'        => $deviceLabel,
+            'systemType'         => 'Web',
+            'systemVersion'      => '10',
+            'availableSections'  => self::AVAILABLE_SECTIONS,
+            'timeStamp'          => $timeStamp,
+            'hash'               => $this->generateDeviceHash($timeStamp),
+        ];
+
+        $response = Http::withHeaders($this->headers('registerDevice'))
+            ->post($this->baseUrl, $payload);
+
+        return $response->json() ?? [];
+    }
+
+    /**
+     * TODO(!!!): формула хеша для registerDevice в присланной инструкции НЕ указана
+     * (виден только пример готовой строки, но не алгоритм её получения).
+     * Нужно уточнить у интеграторов 1С, из чего именно считается hash
+     * (обычно это что-то вроде sha256(chainCode + timeStamp + секретный ключ),
+     * но это ДОГАДКА, не факт). Пока используем секрет из .env как заглушку —
+     * без точной формулы registerDevice скорее всего будет отклоняться 1С.
+     */
+    protected function generateDeviceHash(int $timeStamp): string
+    {
+        return hash('sha256', env('ONEC_CHAIN_CODE', 261) . $timeStamp . env('ONEC_HASH_SECRET', ''));
+    }
+
+    public function signIn(array $data, string $deviceAuthKey): array
     {
 		$data['chainCode'] = env('ONEC_CHAIN_CODE', 261);
-        $response = Http::withHeaders($this->headers('signIn'))
+        $response = Http::withHeaders($this->headers('signIn', $deviceAuthKey))
             ->post($this->baseUrl, $data);
         return $response->json();
     }
 
-    public function confirmPhone(array $data): array
+    public function confirmPhone(array $data, string $deviceAuthKey): array
     {
-        $response = Http::withHeaders($this->headers('confirmPhone'))
+        $response = Http::withHeaders($this->headers('confirmPhone', $deviceAuthKey))
             ->post($this->baseUrl, $data);
         return $response->json();
     }
@@ -46,9 +107,9 @@ class OneCService
         return $response->json() ?? [];
     }
 
-	public function sendRequest(string $requestName, array $payload): array
+	public function sendRequest(string $requestName, array $payload, ?string $authKey = null): array
 	{
-		$response = Http::withHeaders($this->headers($requestName))
+		$response = Http::withHeaders($this->headers($requestName, $authKey ?? env('DEFAULT_AUTH_KEY')))
 			->post($this->baseUrl, $payload);
 		return $response->json();
 	}

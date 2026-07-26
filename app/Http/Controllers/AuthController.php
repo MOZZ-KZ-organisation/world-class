@@ -12,6 +12,7 @@ use App\Http\Resources\ProfileResource;
 use App\Services\OneCService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
@@ -23,21 +24,58 @@ class AuthController extends Controller
         $this->oneC = $oneC;
     }
 
+    /**
+     * Ключ кэша, под которым храним персональный auth-key устройства
+     * (полученный через registerDevice) между шагом "отправить код"
+     * и шагом "подтвердить код" для одного и того же номера телефона.
+     */
+    protected function deviceCacheKey(string $phone): string
+    {
+        return 'onec_device_token:' . $phone;
+    }
+
+    /**
+     * Регистрирует "устройство" в 1С (шаг 1 по инструкции) и кладёт
+     * персональный токен в кэш на 10 минут, чтобы им же подтвердить код.
+     * Возвращает null, если 1С не отдала токен.
+     */
+    protected function registerDeviceAndCache(string $phone, Request $request): ?string
+    {
+        $device = $this->oneC->registerDevice($request->userAgent());
+        $deviceToken = $device['token'] ?? null;
+        if (!$deviceToken) {
+            return null;
+        }
+        Cache::put($this->deviceCacheKey($phone), $deviceToken, now()->addMinutes(10));
+        return $deviceToken;
+    }
+
     public function sendLoginCode(SendLoginCodeRequest $request)
     {
-        $response = $this->oneC->signIn($request->validated());
+        $deviceToken = $this->registerDeviceAndCache($request->phone, $request);
+        if (!$deviceToken) {
+            return response()->json(['message' => 'Не удалось зарегистрировать устройство в 1С'], 502);
+        }
+        $response = $this->oneC->signIn($request->validated(), $deviceToken);
         return response()->json($response);
     }
 
     public function verifyCode(VerifyCodeRequest $request)
     {
-        $response = $this->oneC->confirmPhone($request->validated());
+        $deviceToken = Cache::pull($this->deviceCacheKey($request->phone));
+        if (!$deviceToken) {
+            return response()->json(['message' => 'Код устарел, запросите новый'], 422);
+        }
+        $response = $this->oneC->confirmPhone($request->validated(), $deviceToken);
         if (!isset($response['userProfile'])) {
             return response()->json(['message' => 'Ошибка при получении данных пользователя'], 403);
         }
         $profile = (object) $response['userProfile'];
         $oneCToken = $response['token'];
         $user = User::where('uid', $profile->uid)->first();
+        if (!$user) {
+            return response()->json(['message' => 'Пользователь не найден в локальной базе'], 404);
+        }
         $user->update([
             'one_c_token' => $oneCToken
         ]);
@@ -108,9 +146,11 @@ class AuthController extends Controller
                 'password' => Hash::make(Str::random(12)),
             ]
         );
-        $signInResponse = $this->oneC->signIn([
-            'phone' => $data['phone'],
-        ]);
+        $deviceToken = $this->registerDeviceAndCache($phone, $request);
+        if (!$deviceToken) {
+            return response()->json(['message' => 'Не удалось зарегистрировать устройство в 1С'], 502);
+        }
+        $signInResponse = $this->oneC->signIn(['phone' => $phone], $deviceToken);
         return response()->json($signInResponse);
     }
 
