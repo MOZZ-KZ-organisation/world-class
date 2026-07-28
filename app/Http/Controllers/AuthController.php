@@ -25,10 +25,16 @@ class AuthController extends Controller
     }
 
     /**
-     * Ключ кэша, под которым храним персональный auth-key устройства
-     * (полученный через registerDevice) между шагом "отправить код"
-     * и шагом "подтвердить код" для одного и того же номера телефона.
+     * Ключ кэша, под которым храним анкету регистрации (имя/email/дата рождения)
+     * между sendRegisterCode и verifyCode — чтобы дозаполнить профиль в 1С
+     * через changeProfile ПОСЛЕ confirmPhone (он создаёт клиента только
+     * с телефоном, без остальных полей).
      */
+    protected function registerDataCacheKey(string $phone): string
+    {
+        return 'onec_register_data:' . $phone;
+    }
+
     protected function deviceCacheKey(string $phone): string
     {
         return 'onec_device_token:' . $phone;
@@ -72,13 +78,42 @@ class AuthController extends Controller
         }
         $profile = (object) $response['userProfile'];
         $oneCToken = $response['token'];
-        $user = User::where('uid', $profile->uid)->first();
-        if (!$user) {
-            return response()->json(['message' => 'Пользователь не найден в локальной базе'], 404);
+
+        // Если это была регистрация — в кэше лежит анкета (имя/email/дата
+        // рождения), которую нужно дозаписать в 1С, раз confirmPhone сам
+        // создал клиента только с телефоном.
+        $registerData = Cache::pull($this->registerDataCacheKey($request->phone));
+
+        $userAttributes = [
+            'phone'       => $profile->phone,
+            'one_c_token' => $oneCToken,
+        ];
+
+        if ($registerData) {
+            $nameParts = explode(' ', trim($registerData['name']));
+            $this->oneC->changeProfile([
+                'firstName'  => $nameParts[0],
+                'lastName'   => $nameParts[1] ?? $nameParts[0],
+                'secondName' => '',
+                'email'      => $registerData['email'] ?? '',
+                'birthdate'  => Carbon::parse($registerData['birth_date'])->format('Y-m-d'),
+            ], $oneCToken);
+
+            $userAttributes['name']  = $registerData['name'];
+            $userAttributes['email'] = $registerData['email'];
         }
-        $user->update([
-            'one_c_token' => $oneCToken
-        ]);
+
+        $user = User::where('uid', $profile->uid)->first();
+        if ($user) {
+            $user->update($userAttributes);
+        } else {
+            $user = User::create(array_merge($userAttributes, [
+                'uid'      => $profile->uid,
+                'name'     => $userAttributes['name'] ?? ($profile->firstName ?? ''),
+                'password' => Hash::make(Str::random(12)),
+            ]));
+        }
+
         $token = $user->createToken('auth-token')->plainTextToken;
         return response()->json([
             'token' => $token,
@@ -88,70 +123,20 @@ class AuthController extends Controller
     public function sendRegisterCode(SendRegisterCodeRequest $request)
     {
         $data = $request->validated();
-        $nameParts = explode(' ', trim($data['name']));
-        $firstName = $nameParts[0];
-        $lastName  = $nameParts[1] ?? $nameParts[0];
-        $oneCResponse = $this->oneC->sendRequest('addNewCustomer', [
-            'firstName'   => $firstName,
-            'lastName'    => $lastName,
-            'secondName'  => '',
-            'phoneNumber' => $data['phone'],
-            'email'       => $data['email'] ?? '',
-            'birthdate'   => Carbon::parse($data['birth_date'])->format('Y-m-d'),
-        ]);
-        if (isset($oneCResponse['error'])) {
-            if (in_array($oneCResponse['error'], [
-                'CustomerAlreadyExistPhone',
-                'CustomerAlreadyExistName',
-            ])) {
-                $uid = $oneCResponse['uid'];
-                $userCode = $oneCResponse['userCode'];
-                $customers = $this->oneC->sendRequest('getCustomer', [
-                    'subStr' => $userCode
-                ]);
-                $customerFrom1C = $customers[0];
-            } else {
-                return response()->json([
-                    'message' => 'Ошибка регистрации в 1С',
-                    'error'   => $oneCResponse['error'],
-                ], 422);
-            }
-        } else {
-            $uid = $oneCResponse['uid'] ?? null;
-            $userCode = $oneCResponse['userCode'] ?? null;
-        }
-        if (!$uid) {
-            return response()->json([
-                'message' => 'Не удалось получить UID клиента',
-            ], 500);
-        }
-        if ($customerFrom1C) {
-            $name = trim(
-                ($customerFrom1C['firstName'] ?? '') . ' ' .
-                ($customerFrom1C['lastName'] ?? '')
-            );
-            $phone = $customerFrom1C['phoneNumber'] ?: $data['phone'];
-            $email = $data['email'] ?? null;
-        } else {
-            $name = $data['name'];
-            $phone = $data['phone'];
-            $email = $data['email'] ?? null;
-        }
-        User::updateOrCreate(
-            ['uid' => $uid],
-            [
-                'name'       => $name,
-                'email'      => $email,
-                'phone'      => $phone,
-                'password' => Hash::make(Str::random(12)),
-            ]
-        );
-        $deviceToken = $this->registerDeviceAndCache($phone, $request);
+
+        $deviceToken = $this->registerDeviceAndCache($data['phone'], $request);
         if (!$deviceToken) {
             return response()->json(['message' => 'Не удалось зарегистрировать устройство в 1С'], 502);
         }
-        $signInResponse = $this->oneC->signIn(['phone' => $phone], $deviceToken);
-        return response()->json($signInResponse);
+
+        Cache::put($this->registerDataCacheKey($data['phone']), [
+            'name'       => $data['name'],
+            'email'      => $data['email'] ?? null,
+            'birth_date' => $data['birth_date'],
+        ], now()->addMinutes(10));
+
+        $response = $this->oneC->signIn(['phone' => $data['phone']], $deviceToken);
+        return response()->json($response);
     }
 
     public function profile(Request $request, OneCService $oneC)
