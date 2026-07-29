@@ -89,7 +89,9 @@ class MembershipController extends Controller
             ], 401);
         }
         $memberships = $oneC->membershipList($user->one_c_token);
-        if (empty($memberships)) {
+        // 1С на ошибку отдаёт не список, а объект вида {"result": "...", "description": "..."}
+        // (например CustomerNotFound) — это не абонемент, а ошибка, обрабатываем отдельно.
+        if (empty($memberships) || isset($memberships['result']) || isset($memberships['error'])) {
             return response()->json([
                 'message' => 'Клубные карты не найдены'
             ], 404);
@@ -97,7 +99,7 @@ class MembershipController extends Controller
         $current = collect($memberships)
             ->firstWhere('status', 'active')
             ?? collect($memberships)->first();
-        if (!$current) {
+        if (!$current || !is_array($current)) {
             return response()->json([
                 'message' => 'Клубные карты не найдены'
             ], 404);
