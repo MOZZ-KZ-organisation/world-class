@@ -95,8 +95,13 @@ class MembershipController extends Controller
             ], 404);
         }
         $current = collect($memberships)
-            ->firstWhere('status', 'active') 
-            ?? $memberships[0];
+            ->firstWhere('status', 'active')
+            ?? collect($memberships)->first();
+        if (!$current) {
+            return response()->json([
+                'message' => 'Клубные карты не найдены'
+            ], 404);
+        }
         return new CurrentMembershipResource($current);
     }
 
