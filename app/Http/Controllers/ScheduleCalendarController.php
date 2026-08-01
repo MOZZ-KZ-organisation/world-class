@@ -7,6 +7,7 @@ use App\Models\Club;
 use App\Models\Hall;
 use App\Models\Instructor;
 use App\Models\Schedule;
+use App\Models\ScheduleTemplate;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -19,9 +20,11 @@ class ScheduleCalendarController extends Controller
     public function index(Request $request)
     {
         $clubs = Club::orderBy('name')->get(['id', 'name']);
+        $templates = ScheduleTemplate::orderBy('title')->get(['id', 'title', 'description', 'duration']);
 
         return view('admin.schedule-calendar.index', [
             'clubs' => $clubs,
+            'templates' => $templates,
         ]);
     }
 

@@ -135,6 +135,22 @@
                         </div>
 
                         <div class="form-group">
+                            <label>Шаблон занятия</label>
+                            <select class="form-control" id="sc-f-template">
+                                <option value="">— выбрать из сохранённых —</option>
+                                @foreach($templates as $template)
+                                    <option
+                                        value="{{ $template->id }}"
+                                        data-title="{{ $template->title }}"
+                                        data-description="{{ $template->description }}"
+                                        data-duration="{{ $template->duration }}"
+                                    >{{ $template->title }}</option>
+                                @endforeach
+                            </select>
+                            <span class="help-block" style="font-size:11px;color:#999;">Заполнит название/описание/длительность ниже — можно поправить перед сохранением.</span>
+                        </div>
+
+                        <div class="form-group">
                             <label>Заголовок</label>
                             <input type="text" class="form-control" id="sc-f-title" name="title" required>
                         </div>
@@ -413,6 +429,7 @@
             document.getElementById('sc-modal-title').textContent = isEdit ? 'Редактировать занятие' : 'Новое занятие';
             document.getElementById('sc-delete-btn').style.display = isEdit ? '' : 'none';
 
+            document.getElementById('sc-f-template').value = '';
             document.getElementById('sc-id').value = data.id || '';
             document.getElementById('sc-f-club').value = data.club_id || state.clubId || '';
             document.getElementById('sc-f-title').value = data.title || '';
@@ -427,6 +444,16 @@
 
             $('#sc-modal').modal('show');
         }
+
+        $('#sc-f-template').on('change', function () {
+            var opt = $(this).find(':selected');
+            if (!opt.val()) return;
+            document.getElementById('sc-f-title').value = opt.data('title') || '';
+            document.getElementById('sc-f-description').value = opt.data('description') || '';
+            if (opt.data('duration')) {
+                document.getElementById('sc-f-duration').value = opt.data('duration');
+            }
+        });
 
         function submitForm(e) {
             e.preventDefault();

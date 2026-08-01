@@ -16,6 +16,25 @@ class Schedule extends Model
         'date' => 'date',
     ];
 
+    protected static function booted()
+    {
+        // Каждое занятие с заполненным названием автоматически становится
+        // (или обновляет) шаблон — чтобы админ мог выбрать его в следующий
+        // раз вместо повторного набора названия/описания вручную.
+        static::saved(function (Schedule $schedule) {
+            if (!$schedule->title) {
+                return;
+            }
+            ScheduleTemplate::updateOrCreate(
+                ['title' => $schedule->title],
+                [
+                    'description' => $schedule->description,
+                    'duration'    => $schedule->duration,
+                ]
+            );
+        });
+    }
+
     public function club()
     {
         return $this->belongsTo(Club::class);
