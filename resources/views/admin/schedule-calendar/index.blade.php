@@ -63,7 +63,7 @@
         }
         .sc-event small { display: block; opacity: .85; }
         .sc-event.full { background: #E74C3C; }
-        .sc-event-virtual { opacity: .6; border: 1px dashed rgba(255,255,255,.7); }
+        .sc-event-series { border-left: 3px solid #fff; }
         .sc-add-slot { position: absolute; left: 3px; right: 3px; height: 60px; cursor: pointer; }
         .sc-add-slot:hover { background: rgba(34,167,240,.08); }
     </style>
@@ -124,7 +124,6 @@
                     </div>
                     <div class="modal-body">
                         <input type="hidden" id="sc-id" name="id">
-                        <input type="hidden" id="sc-is-virtual" value="0">
                         <input type="hidden" id="sc-recurrence-source-id" value="">
 
                         <div class="form-group">
@@ -205,16 +204,13 @@
 
                         <div class="checkbox" id="sc-f-recurring-wrap">
                             <label><input type="checkbox" id="sc-f-recurring"> Повторять каждую неделю</label>
-                            <span class="help-block" style="font-size:11px;color:#999;margin:0;">Занятие будет автоматически появляться на следующих неделях в тот же день и время — при этом отдельную неделю можно поправить или отменить, не трогая остальные.</span>
+                            <span class="help-block" style="font-size:11px;color:#999;margin:0;">Включено по умолчанию — занятие само появится на следующих неделях в тот же день и время. Снимите галочку, если это разовое занятие. Отдельную неделю всегда можно поправить или удалить отдельно, не трогая остальные.</span>
                         </div>
-
-                        <div class="alert alert-info" id="sc-virtual-hint" style="display:none;font-size:12px;">Это повтор из серии. Изменения затронут только эту неделю, серия и остальные недели не изменятся.</div>
 
                         <div class="alert alert-danger" id="sc-form-error" style="display:none;"></div>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-danger pull-left" id="sc-delete-btn" style="display:none;">Удалить</button>
-                        <button type="button" class="btn btn-danger pull-left" id="sc-cancel-occurrence-btn" style="display:none;">Отменить эту неделю</button>
                         <button type="button" class="btn btn-default" data-dismiss="modal">Отмена</button>
                         <button type="submit" class="btn btn-primary">Сохранить</button>
                     </div>
@@ -397,6 +393,7 @@
                         date: toISODate(col.date),
                         hall_id: col.hallId || '',
                         start_time: pad(Math.floor(startMinutes / 60)) + ':' + pad(startMinutes % 60),
+                        is_recurring: true, // по умолчанию новое занятие сразу повторяется каждую неделю
                     });
                 });
 
@@ -413,10 +410,11 @@
                     var height = Math.max(24, (ev.duration / 60) * PX_PER_HOUR - 2);
 
                     var block = document.createElement('div');
-                    block.className = 'sc-event' + (ev.booked_count >= ev.capacity && ev.capacity > 0 ? ' full' : '') + (ev.is_virtual ? ' sc-event-virtual' : '');
+                    block.className = 'sc-event' + (ev.booked_count >= ev.capacity && ev.capacity > 0 ? ' full' : '') + (ev.recurrence_source_id || ev.is_recurring ? ' sc-event-series' : '');
                     block.style.top = top + 'px';
                     block.style.height = height + 'px';
-                    block.innerHTML = '<strong>' + ev.start_time + ' ' + escapeHtml(ev.title) + '</strong>' +
+                    var seriesMark = (ev.recurrence_source_id || ev.is_recurring) ? ' \u21BB' : '';
+                    block.innerHTML = '<strong>' + ev.start_time + ' ' + escapeHtml(ev.title) + seriesMark + '</strong>' +
                         '<small>' + escapeHtml(ev.hall || '') + (ev.instructor ? ' · ' + escapeHtml(ev.instructor) : '') + '</small>';
                     block.addEventListener('click', function (e) {
                         e.stopPropagation();
@@ -436,25 +434,15 @@
         }
 
         function openModal(data, isEdit) {
-            var isVirtual = !!data.is_virtual;
-
             document.getElementById('sc-form-error').style.display = 'none';
-            document.getElementById('sc-modal-title').textContent = isVirtual
-                ? 'Занятие серии — правка этой недели'
-                : (isEdit ? 'Редактировать занятие' : 'Новое занятие');
-
-            // Обычное удаление — только для реально существующих записей.
-            document.getElementById('sc-delete-btn').style.display = (isEdit && !isVirtual) ? '' : 'none';
-            // "Отменить эту неделю" — только для виртуальных повторов серии.
-            document.getElementById('sc-cancel-occurrence-btn').style.display = isVirtual ? '' : 'none';
-            document.getElementById('sc-virtual-hint').style.display = isVirtual ? '' : 'none';
-            // Повторять каждую неделю — переключатель имеет смысл только у самой серии
-            // (первой записи) или у новой записи; у точечной правки/повтора его прячем.
-            document.getElementById('sc-f-recurring-wrap').style.display = isVirtual ? 'none' : '';
+            document.getElementById('sc-modal-title').textContent = isEdit
+                ? (data.recurrence_source_id ? 'Занятие серии (эта неделя)' : 'Редактировать занятие')
+                : 'Новое занятие';
+            document.getElementById('sc-delete-btn').style.display = isEdit ? '' : 'none';
+            document.getElementById('sc-delete-btn').textContent = data.is_recurring ? 'Удалить всю серию' : 'Удалить';
 
             document.getElementById('sc-f-template').value = '';
-            document.getElementById('sc-id').value = isVirtual ? '' : (data.id || '');
-            document.getElementById('sc-is-virtual').value = isVirtual ? '1' : '0';
+            document.getElementById('sc-id').value = data.id || '';
             document.getElementById('sc-recurrence-source-id').value = data.recurrence_source_id || '';
             document.getElementById('sc-f-recurring').checked = !!data.is_recurring;
             document.getElementById('sc-f-club').value = data.club_id || state.clubId || '';
@@ -484,7 +472,6 @@
         function submitForm(e) {
             e.preventDefault();
             var id = document.getElementById('sc-id').value;
-            var isVirtual = document.getElementById('sc-is-virtual').value === '1';
             var payload = {
                 club_id: document.getElementById('sc-f-club').value || null,
                 title: document.getElementById('sc-f-title').value,
@@ -499,17 +486,8 @@
                 is_recurring: document.getElementById('sc-f-recurring').checked,
             };
 
-            var url, method;
-            if (isVirtual) {
-                // Правка одной недели повторяющейся серии — отдельная запись-исключение,
-                // сама серия и остальные недели не трогаем.
-                payload.recurrence_source_id = document.getElementById('sc-recurrence-source-id').value;
-                url = baseUrl + '/override';
-                method = 'POST';
-            } else {
-                url = baseUrl + (id ? '/' + id : '');
-                method = id ? 'PUT' : 'POST';
-            }
+            var url = baseUrl + (id ? '/' + id : '');
+            var method = id ? 'PUT' : 'POST';
 
             fetch(url, {
                 method: method,
@@ -537,26 +515,12 @@
             if (!id) return;
             var isSeriesMaster = document.getElementById('sc-f-recurring').checked;
             var warnText = isSeriesMaster
-                ? 'Это серия повторяющихся занятий. Удаление удалит ВСЮ серию и все недели. Продолжить?'
-                : 'Удалить занятие?';
+                ? 'Это серия повторяющихся занятий. Удаление удалит ВСЮ серию и все её будущие недели. Продолжить?'
+                : 'Удалить занятие? (только эта неделя, остальные недели серии не затронет)';
             if (!confirm(warnText)) return;
             fetch(baseUrl + '/' + id, {
                 method: 'DELETE',
                 headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
-            }).then(function () {
-                $('#sc-modal').modal('hide');
-                reload();
-            });
-        }
-
-        function cancelOccurrence() {
-            var recurrenceSourceId = document.getElementById('sc-recurrence-source-id').value;
-            var date = document.getElementById('sc-f-date').value;
-            if (!recurrenceSourceId || !confirm('Отменить занятие только на эту неделю? Остальные недели серии останутся без изменений.')) return;
-            fetch(baseUrl + '/cancel-occurrence', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
-                body: JSON.stringify({ recurrence_source_id: recurrenceSourceId, date: date }),
             }).then(function () {
                 $('#sc-modal').modal('hide');
                 reload();
@@ -598,12 +562,11 @@
         });
 
         document.getElementById('sc-add-btn').addEventListener('click', function () {
-            openModal({ date: toISODate(state.mode === 'day' ? state.anchor : new Date()) }, false);
+            openModal({ date: toISODate(state.mode === 'day' ? state.anchor : new Date()), is_recurring: true }, false);
         });
 
         document.getElementById('sc-form').addEventListener('submit', submitForm);
         document.getElementById('sc-delete-btn').addEventListener('click', deleteEvent);
-        document.getElementById('sc-cancel-occurrence-btn').addEventListener('click', cancelOccurrence);
 
         fetchMeta().then(reload);
     })();

@@ -21,8 +21,6 @@ Route::group(['prefix' => 'admin/schedule-calendar', 'middleware' => 'admin.user
     Route::post('/', [ScheduleCalendarController::class, 'store'])->name('voyager.schedule-calendar.store');
     Route::put('/{schedule}', [ScheduleCalendarController::class, 'update'])->name('voyager.schedule-calendar.update');
     Route::delete('/{schedule}', [ScheduleCalendarController::class, 'destroy'])->name('voyager.schedule-calendar.destroy');
-    Route::post('/override', [ScheduleCalendarController::class, 'storeOverride'])->name('voyager.schedule-calendar.override');
-    Route::post('/cancel-occurrence', [ScheduleCalendarController::class, 'cancelOccurrence'])->name('voyager.schedule-calendar.cancel-occurrence');
 });
 
 Route::delete('/admin/news-images/{id}', function($id) {
