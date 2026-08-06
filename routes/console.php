@@ -9,4 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('sync:gyms')->monthlyOn(1, '11:00');
-Schedule::command('schedules:generate-recurring')->daily();
+Schedule::command('schedules:roll-forward')->daily();

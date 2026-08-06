@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Console\Commands\GenerateRecurringScheduleOccurrences;
+use App\Console\Commands\RollForwardSchedules;
 use App\Http\Controllers\Controller;
 use App\Models\Club;
 use App\Models\Hall;
@@ -50,9 +50,9 @@ class ScheduleCalendarController extends Controller
 
     /**
      * AJAX: занятия за период (для сетки недели или одного дня).
-     * Все занятия — реальные строки в БД (в т.ч. будущие недели
-     * повторяющихся серий: они материализуются заранее, см. store()/update()
-     * и команду schedules:generate-recurring).
+     * Все занятия — реальные строки в БД. Все занятия по умолчанию
+     * повторяются каждую неделю (см. store()/update() и команду
+     * schedules:roll-forward) — отдельного флага "повторять" нет.
      */
     public function events(Request $request)
     {
@@ -76,74 +76,59 @@ class ScheduleCalendarController extends Controller
     private function presentSchedule(Schedule $s): array
     {
         return [
-            'id'                    => $s->id,
-            'club_id'               => $s->club_id,
-            'title'                 => $s->title,
-            'description'           => $s->description,
-            'instructor_id'         => $s->instructor_id,
-            'instructor'            => optional($s->instructor)->name,
-            'hall_id'               => $s->hall_id,
-            'hall'                  => optional($s->hall)->name,
-            'date'                  => $s->date->toDateString(),
-            'start_time'            => substr($s->start_time, 0, 5),
-            'duration'              => (int) $s->duration,
-            'capacity'              => (int) $s->capacity,
-            'booked_count'          => (int) $s->booked_count,
-            'is_recurring'          => (bool) $s->is_recurring,
-            'recurrence_source_id'  => $s->recurrence_source_id,
+            'id'             => $s->id,
+            'club_id'        => $s->club_id,
+            'title'          => $s->title,
+            'description'    => $s->description,
+            'instructor_id'  => $s->instructor_id,
+            'instructor'     => optional($s->instructor)->name,
+            'hall_id'        => $s->hall_id,
+            'hall'           => optional($s->hall)->name,
+            'date'           => $s->date->toDateString(),
+            'start_time'     => substr($s->start_time, 0, 5),
+            'duration'       => (int) $s->duration,
+            'capacity'       => (int) $s->capacity,
+            'booked_count'   => (int) $s->booked_count,
         ];
     }
 
     /**
      * AJAX: создать занятие (клик по пустой ячейке сетки).
-     * Если отмечено "Повторять каждую неделю" — сразу же материализуются
-     * реальные записи на ближайшие N недель вперёд (не только для этого
-     * экрана — они попадут и в обычный API расписаний для приложения).
+     * Сразу же материализует те же занятия на пару недель вперёд —
+     * повторение по умолчанию, без отдельной галочки.
      */
     public function store(Request $request)
     {
         $data = $this->validateSchedule($request);
         $schedule = Schedule::create($data);
 
-        $this->syncRecurrence($schedule);
+        RollForwardSchedules::rollForwardOne($schedule, Carbon::today()->addWeeks(RollForwardSchedules::horizonWeeks()));
 
         return response()->json(['message' => 'Занятие добавлено', 'id' => $schedule->id]);
     }
 
     /**
-     * AJAX: обновить занятие. Если это отдельное занятие (не серия) —
-     * меняется только оно. Если это "мастер"-запись серии (is_recurring) —
-     * при необходимости досоздаёт будущие недели дальше по горизонту.
+     * AJAX: обновить занятие. Правка затрагивает только эту конкретную
+     * дату/неделю — остальные недели того же слота не меняются (их можно
+     * поправить точно так же отдельным кликом).
      */
     public function update(Request $request, Schedule $schedule)
     {
         $data = $this->validateSchedule($request);
         $schedule->update($data);
 
-        $this->syncRecurrence($schedule->fresh());
-
         return response()->json(['message' => 'Занятие обновлено']);
     }
 
     /**
-     * AJAX: удалить занятие. Если это "мастер"-запись серии — удаляются
-     * (каскадно, по внешнему ключу) и все её будущие сгенерированные недели.
-     * Если это обычное занятие или отдельная неделя серии — удаляется только оно.
+     * AJAX: удалить занятие. Удаляется только эта конкретная дата —
+     * остальные недели того же слота остаются как есть.
      */
     public function destroy(Schedule $schedule)
     {
         $schedule->delete();
 
         return response()->json(['message' => 'Занятие удалено']);
-    }
-
-    private function syncRecurrence(Schedule $schedule): void
-    {
-        if (!$schedule->is_recurring) {
-            return;
-        }
-        $horizon = Carbon::today()->addWeeks(GenerateRecurringScheduleOccurrences::horizonWeeks());
-        GenerateRecurringScheduleOccurrences::generateForSeries($schedule, $horizon);
     }
 
     /**
@@ -217,7 +202,6 @@ class ScheduleCalendarController extends Controller
             'duration'      => 'required|integer|min:1',
             'capacity'      => 'required|integer|min:0',
             'booked_count'  => 'nullable|integer|min:0',
-            'is_recurring'  => 'nullable|boolean',
         ]);
     }
 }

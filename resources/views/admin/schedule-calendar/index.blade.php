@@ -63,7 +63,6 @@
         }
         .sc-event small { display: block; opacity: .85; }
         .sc-event.full { background: #E74C3C; }
-        .sc-event-series { border-left: 3px solid #fff; }
         .sc-add-slot { position: absolute; left: 3px; right: 3px; height: 60px; cursor: pointer; }
         .sc-add-slot:hover { background: rgba(34,167,240,.08); }
     </style>
@@ -124,7 +123,6 @@
                     </div>
                     <div class="modal-body">
                         <input type="hidden" id="sc-id" name="id">
-                        <input type="hidden" id="sc-recurrence-source-id" value="">
 
                         <div class="form-group">
                             <label>Клуб</label>
@@ -200,11 +198,6 @@
                                 <label>Забронировано</label>
                                 <input type="number" min="0" class="form-control" id="sc-f-booked" name="booked_count" value="0">
                             </div>
-                        </div>
-
-                        <div class="checkbox" id="sc-f-recurring-wrap">
-                            <label><input type="checkbox" id="sc-f-recurring"> Повторять каждую неделю</label>
-                            <span class="help-block" style="font-size:11px;color:#999;margin:0;">Включено по умолчанию — занятие само появится на следующих неделях в тот же день и время. Снимите галочку, если это разовое занятие. Отдельную неделю всегда можно поправить или удалить отдельно, не трогая остальные.</span>
                         </div>
 
                         <div class="alert alert-danger" id="sc-form-error" style="display:none;"></div>
@@ -393,7 +386,6 @@
                         date: toISODate(col.date),
                         hall_id: col.hallId || '',
                         start_time: pad(Math.floor(startMinutes / 60)) + ':' + pad(startMinutes % 60),
-                        is_recurring: true, // по умолчанию новое занятие сразу повторяется каждую неделю
                     });
                 });
 
@@ -410,11 +402,10 @@
                     var height = Math.max(24, (ev.duration / 60) * PX_PER_HOUR - 2);
 
                     var block = document.createElement('div');
-                    block.className = 'sc-event' + (ev.booked_count >= ev.capacity && ev.capacity > 0 ? ' full' : '') + (ev.recurrence_source_id || ev.is_recurring ? ' sc-event-series' : '');
+                    block.className = 'sc-event' + (ev.booked_count >= ev.capacity && ev.capacity > 0 ? ' full' : '');
                     block.style.top = top + 'px';
                     block.style.height = height + 'px';
-                    var seriesMark = (ev.recurrence_source_id || ev.is_recurring) ? ' \u21BB' : '';
-                    block.innerHTML = '<strong>' + ev.start_time + ' ' + escapeHtml(ev.title) + seriesMark + '</strong>' +
+                    block.innerHTML = '<strong>' + ev.start_time + ' ' + escapeHtml(ev.title) + '</strong>' +
                         '<small>' + escapeHtml(ev.hall || '') + (ev.instructor ? ' · ' + escapeHtml(ev.instructor) : '') + '</small>';
                     block.addEventListener('click', function (e) {
                         e.stopPropagation();
@@ -435,16 +426,11 @@
 
         function openModal(data, isEdit) {
             document.getElementById('sc-form-error').style.display = 'none';
-            document.getElementById('sc-modal-title').textContent = isEdit
-                ? (data.recurrence_source_id ? 'Занятие серии (эта неделя)' : 'Редактировать занятие')
-                : 'Новое занятие';
+            document.getElementById('sc-modal-title').textContent = isEdit ? 'Редактировать занятие' : 'Новое занятие';
             document.getElementById('sc-delete-btn').style.display = isEdit ? '' : 'none';
-            document.getElementById('sc-delete-btn').textContent = data.is_recurring ? 'Удалить всю серию' : 'Удалить';
 
             document.getElementById('sc-f-template').value = '';
             document.getElementById('sc-id').value = data.id || '';
-            document.getElementById('sc-recurrence-source-id').value = data.recurrence_source_id || '';
-            document.getElementById('sc-f-recurring').checked = !!data.is_recurring;
             document.getElementById('sc-f-club').value = data.club_id || state.clubId || '';
             document.getElementById('sc-f-title').value = data.title || '';
             document.getElementById('sc-f-description').value = data.description || '';
@@ -483,7 +469,6 @@
                 duration: document.getElementById('sc-f-duration').value,
                 capacity: document.getElementById('sc-f-capacity').value,
                 booked_count: document.getElementById('sc-f-booked').value,
-                is_recurring: document.getElementById('sc-f-recurring').checked,
             };
 
             var url = baseUrl + (id ? '/' + id : '');
@@ -513,11 +498,7 @@
         function deleteEvent() {
             var id = document.getElementById('sc-id').value;
             if (!id) return;
-            var isSeriesMaster = document.getElementById('sc-f-recurring').checked;
-            var warnText = isSeriesMaster
-                ? 'Это серия повторяющихся занятий. Удаление удалит ВСЮ серию и все её будущие недели. Продолжить?'
-                : 'Удалить занятие? (только эта неделя, остальные недели серии не затронет)';
-            if (!confirm(warnText)) return;
+            if (!confirm('Удалить занятие? (только эта неделя — остальные недели останутся)')) return;
             fetch(baseUrl + '/' + id, {
                 method: 'DELETE',
                 headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
@@ -562,7 +543,7 @@
         });
 
         document.getElementById('sc-add-btn').addEventListener('click', function () {
-            openModal({ date: toISODate(state.mode === 'day' ? state.anchor : new Date()), is_recurring: true }, false);
+            openModal({ date: toISODate(state.mode === 'day' ? state.anchor : new Date()) }, false);
         });
 
         document.getElementById('sc-form').addEventListener('submit', submitForm);
