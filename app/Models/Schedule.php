@@ -10,11 +10,31 @@ class Schedule extends Model
     protected $fillable = [
         'club_id', 'title', 'description', 'instructor_id', 'hall_id',
         'date', 'start_time', 'duration', 'capacity', 'booked_count',
+        'is_recurring', 'recurrence_source_id', 'is_cancelled',
     ];
 
     protected $casts = [
         'date' => 'date',
+        'is_recurring' => 'boolean',
+        'is_cancelled' => 'boolean',
     ];
+
+    /**
+     * Серия, к которой относится эта запись, если она — точечное
+     * исключение (правка или отмена) одной конкретной недели.
+     */
+    public function recurrenceSource()
+    {
+        return $this->belongsTo(Schedule::class, 'recurrence_source_id');
+    }
+
+    /**
+     * Точечные исключения (правки/отмены отдельных недель) этой серии.
+     */
+    public function overrides()
+    {
+        return $this->hasMany(Schedule::class, 'recurrence_source_id');
+    }
 
     protected static function booted()
     {
