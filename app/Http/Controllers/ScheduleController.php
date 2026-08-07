@@ -16,14 +16,28 @@ class ScheduleController extends Controller
     {
         $query = Schedule::query()->with(['hall', 'instructor', 'favoritedBy', 'bookedBy']);
         $user = Auth::guard('sanctum')->user();
+
+        // В приложении расписание видно только до конца ТЕКУЩЕЙ недели —
+        // будущие недели (которые уже есть в БД для админки/повторов)
+        // клиенту не отдаём, независимо от того, что он запросил.
+        $currentWeekEnd = Carbon::today()->startOfWeek(Carbon::MONDAY)->addDays(6)->toDateString();
+
         if ($request->filled('club_id')) {
             $query->where('club_id', $request->query('club_id'));
         }
         if ($request->filled('date')) {
-            $query->whereDate('date', $request->query('date'));
+            $requestedDate = $request->query('date');
+            if ($requestedDate > $currentWeekEnd) {
+                return response()->json(['data' => []]);
+            }
+            $query->whereDate('date', $requestedDate);
         } else {
             $startDate = $request->query('start_date', Carbon::today()->toDateString());
             $endDate   = $request->query('end_date', Carbon::today()->addDays(6)->toDateString());
+            $endDate   = min($endDate, $currentWeekEnd);
+            if ($startDate > $endDate) {
+                return response()->json(['data' => []]);
+            }
             $query->whereBetween('date', [$startDate, $endDate]);
         }
         if ($request->filled('instructor_id')) {
