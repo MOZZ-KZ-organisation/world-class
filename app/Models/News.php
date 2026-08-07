@@ -28,6 +28,9 @@ class News extends Model
     protected static function booted()
     {
         static::saving(function (self $news) {
+            if (is_null($news->club_id) && request()->has('club_id')) {
+                $news->club_id = request()->input('club_id');
+            }
             $hasUploadedVideo = request()->hasFile('video');
             $videoInput = request()->input('video');
             if ($hasUploadedVideo || !empty($videoInput)) {
