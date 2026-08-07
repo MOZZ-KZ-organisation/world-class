@@ -6,5 +6,10 @@ use Illuminate\Database\Eloquent\Model;
 
 class Notification extends Model
 {
-    protected $fillable = ['title', 'body'];
+    protected $fillable = ['club_id', 'title', 'body'];
+
+    public function club()
+    {
+        return $this->belongsTo(Club::class);
+    }
 }

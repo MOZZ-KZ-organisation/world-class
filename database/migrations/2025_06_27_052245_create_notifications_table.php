@@ -10,6 +10,8 @@ return new class extends Migration
     {
         Schema::create('notifications', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('club_id')->nullable()->after('id')
+                ->constrained('clubs')->nullOnDelete();
             $table->string('title');
             $table->text('body');
             $table->timestamps();

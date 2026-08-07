@@ -7,8 +7,13 @@ use Illuminate\Database\Eloquent\Model;
 class News extends Model
 {
     protected $fillable = [
-        'title', 'body', 'video', 'has_video', 'tags', 'views'
+        'club_id', 'title', 'body', 'video', 'has_video', 'tags', 'views'
     ];
+
+    public function club()
+    {
+        return $this->belongsTo(Club::class);
+    }
 
     protected $casts = [
         'has_video' => 'boolean',
