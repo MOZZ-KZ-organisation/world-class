@@ -24,6 +24,9 @@ class ScheduleController extends Controller
 
         if ($request->filled('club_id')) {
             $query->where('club_id', $request->query('club_id'));
+        } elseif ($user && $user->club_id) {
+            // Явного club_id не передали — показываем расписание клуба пользователя.
+            $query->where('club_id', $user->club_id);
         }
         if ($request->filled('date')) {
             $requestedDate = $request->query('date');
