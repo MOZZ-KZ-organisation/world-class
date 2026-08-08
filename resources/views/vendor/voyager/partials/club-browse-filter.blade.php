@@ -1,25 +1,17 @@
-{{-- Фильтр по клубу для списка. НЕ использует встроенный поиск Voyager
-     (он вёл себя непредсказуемо в зависимости от типа поля club_id) —
-     вместо этого простой свой GET-параметр admin_club=ID, который прямо
-     во вьюхе browse.blade.php отфильтровывает уже полученную коллекцию
-     $dataTypeContent. Просто, предсказуемо, не зависит от настроек
-     конкретного поля в Voyager. --}}
-<div class="form-group" style="max-width:280px;">
-    <label>Клуб</label>
-    <select class="form-control" onchange="
-        var url = new URL(window.location.href);
-        if (this.value) {
-            url.searchParams.set('admin_club', this.value);
-        } else {
-            url.searchParams.delete('admin_club');
-        }
-        window.location.href = url.toString();
-    ">
-        <option value="">Все клубы</option>
-        @foreach(\App\Models\Club::orderBy('name')->get() as $filterClub)
-            <option value="{{ $filterClub->id }}" @if((string) request('admin_club') === (string) $filterClub->id) selected @endif>
-                {{ $filterClub->name }}
-            </option>
-        @endforeach
-    </select>
-</div>
+{{-- Фильтр по клубу. Обычная GET-форма, без JS с URLSearchParams —
+     максимально надёжный способ перезагрузить страницу с параметром
+     admin_club=ID. Дальше он читается во вьюхе browse.blade.php и
+     фильтрует уже полученную коллекцию $dataTypeContent. --}}
+<form method="GET" action="{{ url()->current() }}" class="form-inline" style="margin-bottom:15px;">
+    <div class="form-group">
+        <label style="margin-right:8px;">Клуб</label>
+        <select name="admin_club" class="form-control" onchange="this.form.submit()">
+            <option value="">Все клубы</option>
+            @foreach(\App\Models\Club::orderBy('name')->get() as $filterClub)
+                <option value="{{ $filterClub->id }}" @if((string) request('admin_club') === (string) $filterClub->id) selected @endif>
+                    {{ $filterClub->name }}
+                </option>
+            @endforeach
+        </select>
+    </div>
+</form>
