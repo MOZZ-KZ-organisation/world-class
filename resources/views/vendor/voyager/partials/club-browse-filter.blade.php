@@ -1,5 +1,9 @@
 {{-- Фильтр по клубу для списка. Переиспользует встроенный поиск Voyager
-     (GET ?key=club_id&filter=equals&s=ID) — без изменений в контроллере.
+     (GET ?key=club_id&filter=equals&s=...). ВАЖНО: поле club_id
+     зарегистрировано в Voyager типом "relationship", а для такого типа
+     встроенный поиск ищет не по ID, а по названию связанной записи
+     (Club::where('name', '=', s)) — поэтому в "s" передаём именно
+     название клуба, а не его id.
      Ограничение: если одновременно активен обычный текстовый поиск Voyager
      по другому полю, он будет заменён этим фильтром (Voyager поддерживает
      фильтрацию только по одному полю за раз). --}}
@@ -20,7 +24,7 @@
     ">
         <option value="">Все клубы</option>
         @foreach(\App\Models\Club::orderBy('name')->get() as $filterClub)
-            <option value="{{ $filterClub->id }}" @if(request('key') === 'club_id' && (string) request('s') === (string) $filterClub->id) selected @endif>
+            <option value="{{ $filterClub->name }}" @if(request('key') === 'club_id' && request('s') === $filterClub->name) selected @endif>
                 {{ $filterClub->name }}
             </option>
         @endforeach
