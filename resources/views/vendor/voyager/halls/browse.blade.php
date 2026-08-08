@@ -45,6 +45,10 @@
                     <div class="panel-body">
                         @include('voyager::partials.club-browse-filter')
 
+                        @if(request()->filled('admin_club') && $dataTypeContent instanceof \Illuminate\Support\Collection)
+                            @php($dataTypeContent = $dataTypeContent->where('club_id', request('admin_club')))
+                        @endif
+
                         @if ($isServerSide)
                             <form method="get" class="form-search">
                                 <div id="search-input">
