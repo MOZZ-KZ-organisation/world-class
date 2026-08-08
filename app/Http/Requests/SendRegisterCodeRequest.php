@@ -18,6 +18,7 @@ class SendRegisterCodeRequest extends FormRequest
             'birth_date'  => ['required', 'date', 'before:today'],
             'email'       => ['required', 'email'],
             'phone'       => ['required', 'string', 'unique:users,phone'],
+            'club_id'     => ['required', 'exists:clubs,id'],
         ];
     }
 }

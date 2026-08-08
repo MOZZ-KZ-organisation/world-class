@@ -22,6 +22,7 @@ Route::get('/memberships/detail', [MembershipController::class, 'detail']);
 Route::middleware('auth:sanctum')->group(function () {
 	Route::get('/user/profile', [AuthController::class, 'profile']);
     Route::post('/change-email', [AuthController::class, 'changeEmail']);
+    Route::post('/change-club', [AuthController::class, 'changeClub']);
     Route::get('/me/locker-price-document', [LockerPriceDocumentController::class, 'myClubDocument']);
     Route::get('/my-membership', [MembershipController::class, 'currentMembership']);
     Route::post('/membership/freeze', [MembershipController::class, 'freeze']);

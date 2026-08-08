@@ -13,6 +13,7 @@ class User extends \TCG\Voyager\Models\User
 
     protected $fillable = [
         'uid',
+        'club_id',
         'name',          
         'email',
         'phone',
@@ -34,23 +35,8 @@ class User extends \TCG\Voyager\Models\User
         ];
     }
 
-    public function clubs()
-    {
-        return $this->belongsToMany(
-            Club::class,
-            'club_user',
-            'user_id',
-            'onec_club_uid',
-            'id',
-            'onec_uid'
-        )->withPivot([
-            'full_name',
-            'phone',
-        ])->withTimestamps();
-    }
-
     public function club()
     {
-        return $this->clubs()->first();
+        return $this->belongsTo(Club::class);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ChangeClubRequest;
 use App\Http\Requests\ChangeEmailRequest;
 use App\Http\Requests\VerifyCodeRequest;
 use App\Models\User;
@@ -19,48 +20,65 @@ class AuthController extends Controller
 {
 	protected $oneC;
 
+    protected ?array $lastDeviceError = null;
+
     public function __construct(OneCService $oneC)
     {
         $this->oneC = $oneC;
     }
 
     /**
-     * Ключ кэша, под которым храним анкету регистрации (имя/email/дата рождения)
-     * между sendRegisterCode и verifyCode — чтобы дозаполнить профиль в 1С
-     * через changeProfile ПОСЛЕ confirmPhone (он создаёт клиента только
-     * с телефоном, без остальных полей).
+     * Ключ кэша, под которым храним персональный auth-key устройства
+     * (полученный через registerDevice) между шагом "отправить код"
+     * и шагом "подтвердить код" для одного и того же номера телефона.
      */
-    protected function registerDataCacheKey(string $phone): string
-    {
-        return 'onec_register_data:' . $phone;
-    }
-
     protected function deviceCacheKey(string $phone): string
     {
         return 'onec_device_token:' . $phone;
     }
 
     /**
+     * Ключ кэша, под которым храним анкету регистрации (имя/email/дата
+     * рождения/клуб) между sendRegisterCode и verifyCode — чтобы
+     * дозаполнить профиль в 1С через changeProfile ПОСЛЕ confirmPhone
+     * (он создаёт клиента только с телефоном, без остальных полей).
+     */
+    protected function registerDataCacheKey(string $phone): string
+    {
+        return 'onec_register_data:' . $phone;
+    }
+
+    /**
      * Регистрирует "устройство" в 1С (шаг 1 по инструкции) и кладёт
      * персональный токен в кэш на 10 минут, чтобы им же подтвердить код.
-     * Возвращает null, если 1С не отдала токен.
+     * Возвращает null, если 1С не отдала токен (причину см. в lastDeviceError / логах).
      */
     protected function registerDeviceAndCache(string $phone, Request $request): ?string
     {
         $device = $this->oneC->registerDevice($request->userAgent());
         $deviceToken = $device['token'] ?? null;
         if (!$deviceToken) {
+            $this->lastDeviceError = $device;
             return null;
         }
         Cache::put($this->deviceCacheKey($phone), $deviceToken, now()->addMinutes(10));
         return $deviceToken;
     }
 
+    protected function deviceErrorResponse()
+    {
+        $body = ['message' => 'Не удалось зарегистрировать устройство в 1С'];
+        if (config('app.debug')) {
+            $body['debug'] = $this->lastDeviceError;
+        }
+        return response()->json($body, 502);
+    }
+
     public function sendLoginCode(SendLoginCodeRequest $request)
     {
         $deviceToken = $this->registerDeviceAndCache($request->phone, $request);
         if (!$deviceToken) {
-            return response()->json(['message' => 'Не удалось зарегистрировать устройство в 1С'], 502);
+            return $this->deviceErrorResponse();
         }
         $response = $this->oneC->signIn($request->validated(), $deviceToken);
         return response()->json($response);
@@ -80,8 +98,8 @@ class AuthController extends Controller
         $oneCToken = $response['token'];
 
         // Если это была регистрация — в кэше лежит анкета (имя/email/дата
-        // рождения), которую нужно дозаписать в 1С, раз confirmPhone сам
-        // создал клиента только с телефоном.
+        // рождения/клуб), которую нужно дозаписать. club_id — ТОЛЬКО в
+        // нашей БД, в 1С (changeProfile) его не отправляем.
         $registerData = Cache::pull($this->registerDataCacheKey($request->phone));
 
         $userAttributes = [
@@ -99,8 +117,9 @@ class AuthController extends Controller
                 'birthdate'  => Carbon::parse($registerData['birth_date'])->format('Y-m-d'),
             ], $oneCToken);
 
-            $userAttributes['name']  = $registerData['name'];
-            $userAttributes['email'] = $registerData['email'];
+            $userAttributes['name']     = $registerData['name'];
+            $userAttributes['email']    = $registerData['email'];
+            $userAttributes['club_id']  = $registerData['club_id'] ?? null;
         }
 
         $user = User::where('uid', $profile->uid)->first();
@@ -126,13 +145,14 @@ class AuthController extends Controller
 
         $deviceToken = $this->registerDeviceAndCache($data['phone'], $request);
         if (!$deviceToken) {
-            return response()->json(['message' => 'Не удалось зарегистрировать устройство в 1С'], 502);
+            return $this->deviceErrorResponse();
         }
 
         Cache::put($this->registerDataCacheKey($data['phone']), [
             'name'       => $data['name'],
             'email'      => $data['email'] ?? null,
             'birth_date' => $data['birth_date'],
+            'club_id'    => $data['club_id'] ?? null,
         ], now()->addMinutes(10));
 
         $response = $this->oneC->signIn(['phone' => $data['phone']], $deviceToken);
@@ -156,6 +176,25 @@ class AuthController extends Controller
         return new ProfileResource([
             'profile' => $profile,
             'user'    => $user,
+        ]);
+    }
+
+    /**
+     * Смена клуба пользователя. Хранится только у нас — в 1С не отправляется
+     * (там нет такого понятия и не нужно его туда синхронизировать).
+     * Нужен в первую очередь для уже существующих пользователей, у которых
+     * club_id пока пустой (регистрировались до этого требования, или без
+     * активной карты на момент регистрации).
+     */
+    public function changeClub(ChangeClubRequest $request)
+    {
+        $user = $request->user();
+        $user->update(['club_id' => $request->club_id]);
+
+        return response()->json([
+            'message' => 'Клуб обновлён',
+            'club_id' => $user->club_id,
+            'club'    => optional($user->club)->name,
         ]);
     }
 
