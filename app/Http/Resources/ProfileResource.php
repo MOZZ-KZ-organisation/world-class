@@ -24,6 +24,8 @@ class ProfileResource extends JsonResource
             'photo'     => !empty($profile['photo'])
                 ? $profile['photo']
                 : url(Storage::url($user->avatar)),
+            'club_id'   => $user->club_id,
+            'club'      => optional($user->club)->name,
         ];
     }
 }
