@@ -46,7 +46,9 @@
                         @include('voyager::partials.club-browse-filter')
 
                         @if(request()->filled('admin_club') && $dataTypeContent instanceof \Illuminate\Support\Collection)
-                            @php($dataTypeContent = $dataTypeContent->where('club_id', request('admin_club')))
+                            @php
+                                $dataTypeContent = $dataTypeContent->where('club_id', request('admin_club'));
+                            @endphp
                         @endif
 
                         @if ($isServerSide)
