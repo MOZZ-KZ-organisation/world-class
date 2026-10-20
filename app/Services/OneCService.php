@@ -153,8 +153,9 @@ class OneCService
         return $response->json() ?? [];
     }
 
-    public function freezeMembership(string $token, array $data)
+    public function freezeMembership(string $oneCToken, array $data): array
     {
-        return $this->sendRequest('membershipFreezing', $data);
+        $response = $this->post('membershipFreezing', $data, $oneCToken);
+        return $response->json() ?? [];
     }
 }
