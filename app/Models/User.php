@@ -39,4 +39,9 @@ class User extends \TCG\Voyager\Models\User
     {
         return $this->belongsTo(Club::class);
     }
+
+    public function deviceTokens()
+    {
+        return $this->hasMany(DeviceToken::class);
+    }
 }

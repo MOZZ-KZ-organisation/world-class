@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DeviceTokenController;
 use App\Http\Controllers\GymController;
 use App\Http\Controllers\InstructorController;
 use App\Http\Controllers\LockerPriceDocumentController;
@@ -23,6 +24,8 @@ Route::middleware('auth:sanctum')->group(function () {
 	Route::get('/user/profile', [AuthController::class, 'profile']);
     Route::post('/change-email', [AuthController::class, 'changeEmail']);
     Route::post('/change-club', [AuthController::class, 'changeClub']);
+    Route::post('/device-tokens', [DeviceTokenController::class, 'store']);
+    Route::delete('/device-tokens', [DeviceTokenController::class, 'destroy']);
     Route::get('/me/locker-price-document', [LockerPriceDocumentController::class, 'myClubDocument']);
     Route::get('/my-membership', [MembershipController::class, 'currentMembership']);
     Route::post('/membership/freeze', [MembershipController::class, 'freeze']);

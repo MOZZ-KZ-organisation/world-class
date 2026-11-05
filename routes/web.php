@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ScheduleCalendarController;
+use App\Http\Controllers\VoyagerNotificationController;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
@@ -13,6 +14,10 @@ Route::get('/', function () {
 Route::group(['prefix' => 'admin'], function () {
     Voyager::routes();
 });
+
+Route::get('admin/push-recipients/search', [VoyagerNotificationController::class, 'searchUsers'])
+    ->middleware('admin.user')
+    ->name('voyager.push-recipients.search');
 
 Route::group(['prefix' => 'admin/schedule-calendar', 'middleware' => 'admin.user'], function () {
     Route::get('/', [ScheduleCalendarController::class, 'index'])->name('voyager.schedule-calendar');
