@@ -7,8 +7,11 @@ use App\Models\Club;
 use App\Models\Notification;
 use App\Models\User;
 use App\Services\Push\FcmClient;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\AbstractPaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -23,6 +26,31 @@ use TCG\Voyager\Http\Controllers\VoyagerBaseController;
 class VoyagerNotificationController extends VoyagerBaseController
 {
     public const MAX_SELECTED_USERS = 1000;
+
+    /** Список: подгружаем клубы и число выбранных получателей одним запросом, без N+1. */
+    public function index(Request $request)
+    {
+        $view = parent::index($request);
+
+        if (! $view instanceof View) {
+            return $view;
+        }
+
+        $content = $view->getData()['dataTypeContent'] ?? null;
+        $items = $content instanceof AbstractPaginator ? $content->getCollection() : $content;
+        $counts = collect();
+
+        if ($items instanceof Collection && $items->isNotEmpty()) {
+            $items->loadMissing('club');
+            $counts = DB::table('notification_user')
+                ->whereIn('notification_id', $items->pluck('id'))
+                ->selectRaw('notification_id, count(*) as total')
+                ->groupBy('notification_id')
+                ->pluck('total', 'notification_id');
+        }
+
+        return $view->with('recipientCounts', $counts);
+    }
 
     public function create(Request $request)
     {
