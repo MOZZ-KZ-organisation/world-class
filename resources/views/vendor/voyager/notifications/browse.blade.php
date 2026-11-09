@@ -43,6 +43,12 @@
             <div class="col-md-12">
                 <div class="panel panel-bordered">
                     <div class="panel-body">
+                        @php
+                            // Колонку BREAD «Клуб» заменяем на «Кому» (всем / клуб / выбранные).
+                            $isClubRow = fn ($row) => $row->field === 'club_id' || (($row->details->column ?? null) === 'club_id');
+                            $hasClubRow = $dataType->browseRows->contains($isClubRow);
+                        @endphp
+
                         @include('voyager::partials.club-browse-filter')
 
                         @if(request()->filled('admin_club') && $dataTypeContent instanceof \Illuminate\Support\Collection)
@@ -91,7 +97,14 @@
                                                 <input type="checkbox" class="select_all">
                                             </th>
                                         @endif
+                                        @unless($hasClubRow)
+                                            <th>Кому</th>
+                                        @endunless
                                         @foreach($dataType->browseRows as $row)
+                                        @if($isClubRow($row))
+                                            <th>Кому</th>
+                                            @continue
+                                        @endif
                                         <th>
                                             @if ($isServerSide && in_array($row->field, $sortableColumns))
                                                 <a href="{{ $row->sortByUrl($orderBy, $sortOrder) }}">
@@ -109,6 +122,7 @@
                                             @endif
                                         </th>
                                         @endforeach
+                                        <th>Доставлено</th>
                                         <th class="actions text-right dt-not-orderable">{{ __('voyager::generic.actions') }}</th>
                                     </tr>
                                 </thead>
@@ -120,7 +134,14 @@
                                                 <input type="checkbox" name="row_id" id="checkbox_{{ $data->getKey() }}" value="{{ $data->getKey() }}">
                                             </td>
                                         @endif
+                                        @unless($hasClubRow)
+                                            <td>@include('voyager::notifications.partials.audience-cell', ['notification' => $data, 'recipientCounts' => $recipientCounts ?? collect()])</td>
+                                        @endunless
                                         @foreach($dataType->browseRows as $row)
+                                            @if($isClubRow($row))
+                                                <td>@include('voyager::notifications.partials.audience-cell', ['notification' => $data, 'recipientCounts' => $recipientCounts ?? collect()])</td>
+                                                @continue
+                                            @endif
                                             @php
                                             if ($data->{$row->field.'_browse'}) {
                                                 $data->{$row->field} = $data->{$row->field.'_browse'};
@@ -260,6 +281,7 @@
                                                 @endif
                                             </td>
                                         @endforeach
+                                        <td>@include('voyager::notifications.partials.delivery-cell', ['notification' => $data])</td>
                                         <td class="no-sort no-click bread-actions">
                                             @foreach($actions as $action)
                                                 @if (!method_exists($action, 'massAction'))
