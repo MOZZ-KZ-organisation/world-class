@@ -83,9 +83,9 @@ class OneCService
             'hash'               => $this->generateDeviceHash($timeStamp),
         ];
 
-        // Обратно без auth-key: по формуле хеша, которую прислали интеграторы,
-        // registerDevice явно не завязан на статичный ключ — только на hash от timeStamp.
-        $response = $this->post('registerDevice', $payload);
+        // registerDevice идёт с публичным токеном для первичных запросов
+        // (выдан 1С, используется при каждой новой авторизации пользователя).
+        $response = $this->post('registerDevice', $payload, env('ONEC_PUBLIC_AUTH_KEY'));
 
         return $response->json() ?? [];
     }
