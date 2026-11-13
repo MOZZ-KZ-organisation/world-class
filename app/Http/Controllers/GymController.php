@@ -6,6 +6,7 @@ use App\Http\Resources\GymResource;
 use App\Models\Club;
 use App\Services\OneCService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class GymController extends Controller
 {
@@ -23,11 +24,14 @@ class GymController extends Controller
             "type" => "gym"
         ];
         $items = $this->oneC->sendRequest('gymList', $payload);
-        if (!is_array($items)) {
-            return response()->json(['message' => 'Ошибка при получении списка клубов'], 400);
+        // 1С при ошибке (например 403 accessDenied) возвращает объект
+        // {"result": "...", "description": "..."}, а не список клубов.
+        if (!is_array($items) || isset($items['result'])) {
+            Log::error('1C gymList returned an error', ['response' => $items]);
+            return response()->json(['message' => 'Сервис клубов временно недоступен'], 502);
         }
         $clubsMap = Club::pluck('id', 'onec_uid')->toArray();
-        $collection = collect($items)->map(function ($item) use ($clubsMap) {
+        $collection = collect($items)->filter('is_array')->map(function ($item) use ($clubsMap) {
             $uid = $item['uid'] ?? null;
             $item['id'] = $clubsMap[$uid] ?? null; 
             return $item;
