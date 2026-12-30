@@ -83,9 +83,9 @@ class OneCService
             'hash'               => $this->generateDeviceHash($timeStamp),
         ];
 
-        // registerDevice идёт с публичным токеном для первичных запросов
-        // (выдан 1С, используется при каждой новой авторизации пользователя).
-        $response = $this->post('registerDevice', $payload, env('ONEC_PUBLIC_AUTH_KEY'));
+        // registerDevice идёт БЕЗ auth-key: 1С возвращает неавторизованный токен,
+        // который затем авторизуется по СМС (signIn + confirmPhone).
+        $response = $this->post('registerDevice', $payload);
 
         return $response->json() ?? [];
     }
